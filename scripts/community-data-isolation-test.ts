@@ -92,12 +92,21 @@ test('community userData path is set before Launcher and ConfigManager read user
   const communitySetPath = index.indexOf("app.setPath('userData', communityUserData)")
   assert.notEqual(communitySetPath, -1, 'index.ts must set community userData before Launcher')
 
-  const head = index.slice(Math.max(0, communitySetPath - 400), communitySetPath)
-  assert.match(head, /if \(community\)/, 'community userData assignment must remain guarded by the detected edition')
+  const communityBlock = extractBlock(index, 'if (community)')
   assert.match(
-    head,
+    communityBlock,
     /resolveEffectiveUserDataPath\(/,
     'community userData must be resolved through resolveEffectiveUserDataPath'
+  )
+  assert.match(
+    communityBlock,
+    /resolveZipPortableExecutableDir\(/,
+    'ZIP portable mode must be resolved through the shared marker resolver before userData is set'
+  )
+  assert.ok(
+    communityBlock.indexOf('resolveZipPortableExecutableDir(') <
+      communityBlock.indexOf("app.setPath('userData', communityUserData)"),
+    'the ZIP marker must be resolved inside the community branch before userData is set'
   )
 
   const launcherImport = index.search(/await\s+import\(['"]\.\/Launcher['"]\)/)

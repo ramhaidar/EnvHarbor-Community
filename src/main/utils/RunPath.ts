@@ -31,7 +31,7 @@ const getWindowsPortablePath = (community: boolean): string => {
   if (!community && existsSync(legacyPath)) {
     return legacyPath
   }
-  return resolveRuntimeRoot({ baseDir, community, packaged: app.isPackaged })
+  return resolveRuntimeRoot({ baseDir, community, packaged: app.isPackaged, executablePath: app.getPath('exe') })
 }
 
 /**
@@ -49,7 +49,7 @@ const getWindowsInstalledPath = (community: boolean): string => {
   if (!community && existsSync(legacyPath1) && legacyPath1.includes('PhpWebStudy-Data')) {
     return legacyPath1
   }
-  return resolveRuntimeRoot({ baseDir: resolve(exePath, '../..'), community, packaged: app.isPackaged }).split('\\').join('/')
+  return resolveRuntimeRoot({ baseDir: resolve(exePath, '../..'), community, packaged: app.isPackaged, executablePath: exePath }).split('\\').join('/')
 }
 
 /**
@@ -83,7 +83,7 @@ export const DetermineRunPath = (): string => {
   if (is.dev()) return getWindowsRunPath(community)
   const baseDir = process.env.PORTABLE_EXECUTABLE_DIR ?? resolve(app.getPath('exe'), '../..')
   if (community || process.env.FLYENV_DATA_ROOT) {
-    return resolveRuntimeRoot({ baseDir, community, packaged: app.isPackaged })
+    return resolveRuntimeRoot({ baseDir, community, packaged: app.isPackaged, executablePath: app.getPath('exe') })
   }
   let runpath = ''
 

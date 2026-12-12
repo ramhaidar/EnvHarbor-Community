@@ -94,6 +94,30 @@ export const zipMemberProblems = (members: string[], options: ZipMemberOptions =
   return problems
 }
 
+/**
+ * Canonical layout of a newly generated distribution ZIP, checked separately from safety:
+ * root files and directories sit at the archive root with `/` separators, with no synthetic
+ * `.`/`./` root entry and no leading `./` or `.\` prefix on any member. Historical archives
+ * remain acceptable to `zipMemberProblems` above; they are not canonical output.
+ */
+export const canonicalZipMemberProblems = (members: string[]): string[] => {
+  const problems: string[] = []
+  for (const raw of members) {
+    if (raw === '.') {
+      problems.push('non-canonical ZIP member: synthetic root entry .')
+    } else if (raw === './' || raw === '.\\') {
+      problems.push(`non-canonical ZIP member: synthetic root entry ${raw}`)
+    } else if (raw.startsWith('./') || raw.startsWith('.\\')) {
+      problems.push(`non-canonical ZIP member has a leading ./ prefix: ${raw}`)
+    } else if (raw.includes('\\')) {
+      problems.push(`non-canonical ZIP member uses a backslash separator: ${raw}`)
+    } else if (raw.split('/').includes('.')) {
+      problems.push(`non-canonical ZIP member has a . segment: ${raw}`)
+    }
+  }
+  return problems
+}
+
 export interface TreeHashes {
   files: Map<string, { size: number; sha256: string }>
   totalBytes: number

@@ -9,7 +9,7 @@ An installed Windows build has **two** roots, and a portable build has **one**:
 | EnvForge Community (builds 15–21) | `%APPDATA%\EnvForge-Community` | `EnvForge-Community-Data\` beside the install folder | both collapse into `EnvForge-Community-Data\` beside the exe |
 | EnvHarbor Community (build 22+) | `%APPDATA%\EnvHarbor-Community` | `EnvHarbor-Community-Data\` beside the install folder | both collapse into `EnvHarbor-Community-Data\` beside the exe |
 
-The installed runtime root is resolved from the executable path (`resolve(exe, '../..')`), so for a default per-user install of `…\AppData\Local\Programs\EnvHarbor\EnvHarbor.exe` it is `…\AppData\Local\Programs\EnvHarbor-Community-Data`. The portable root is `PORTABLE_EXECUTABLE_DIR\EnvHarbor-Community-Data`, and in that mode Electron's userData and the runtime root are the same folder.
+The installed runtime root is resolved from the executable path (`resolve(exe, '../..')`), so for a default per-user install of `…\AppData\Local\Programs\EnvHarbor\EnvHarbor.exe` it is `…\AppData\Local\Programs\EnvHarbor-Community-Data`. The portable root is `PORTABLE_EXECUTABLE_DIR\EnvHarbor-Community-Data` for the self-extracting portable executable, or the corresponding directory beside `EnvHarbor.exe` when the portable ZIP marker (`EnvHarbor-Community-Portable.json`) sits beside it, and in those modes Electron's userData and the runtime root are the same folder.
 
 The tool copies **one directory per invocation**. A portable install is migrated by one run. An installed build normally needs two runs, one for the settings root and one for the runtime root, and each run is verified separately. Copying only one of them is a partial migration: the app starts, but either its settings or its services are missing.
 

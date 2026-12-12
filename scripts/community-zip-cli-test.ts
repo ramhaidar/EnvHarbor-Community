@@ -31,10 +31,16 @@ import {
   parseArgs,
   payloadIdentity,
   provenanceProblems,
-  releaseProblems
+  releaseProblems,
+  zipOnlyAdditionProblems
 } from './assemble-community-zip'
 import { OWNERSHIP_MARKER } from './lib/safe-output'
-import { compareTrees, unsafeMemberName, zipMemberProblems } from './lib/zip-safety'
+import {
+  canonicalZipMemberProblems,
+  compareTrees,
+  unsafeMemberName,
+  zipMemberProblems
+} from './lib/zip-safety'
 import { renderTreeManifest } from './lib/payload-identity'
 import {
   createZipArchive,
@@ -269,6 +275,114 @@ test('identical repeated members and case aliases are both refused', () => {
   )
   const emptyListing = zipMemberProblems([])
   assert.ok(emptyListing.some((p) => p.includes('listing is empty')), emptyListing.join(' | '))
+})
+
+test('canonical ZIP output rejects synthetic root entries and dot prefixes, separate from safety', () => {
+  assert.deepEqual(canonicalZipMemberProblems(['EnvHarbor.exe', 'locales/', 'resources/app.asar']), [])
+  for (const bad of ['.', './', '.\\', './EnvHarbor.exe', '.\\EnvHarbor.exe', 'resources\\app.asar', 'resources/./app.asar']) {
+    const problems = canonicalZipMemberProblems([bad])
+    assert.ok(problems.some((p) => p.includes('non-canonical')), `${bad}: ${problems.join(' | ')}`)
+  }
+  // The same historical names remain acceptable to the safety check used for old archives.
+  assert.deepEqual(zipMemberProblems(['./', './EnvHarbor.exe']), [])
+})
+
+test('a real ZIP round-trips through paths with spaces and Unicode, including a leading-dash file', (t) => {
+  let tool: ArchiveTool
+  try {
+    tool = resolveArchiveTool()
+  } catch {
+    t.skip('no usable tar on this host')
+    return
+  }
+  const root = mkdtempSync(join(tmpdir(), 'zip unicode é '))
+  const staged = join(root, 'staged r é space')
+  write(join(staged, 'EnvHarbor.exe'), 'executable-bytes')
+  write(join(staged, '-dashfile.txt'), 'dash')
+  write(join(staged, 'locales/en-US.pak'), 'pak')
+  write(join(staged, 'resources/app.asar'), 'asar')
+  write(join(staged, 'resources/sub ü/ünïcode file.txt'), 'uni')
+  const archive = join(root, 'a ü archive.zip')
+  createZipArchive(archive, staged, tool)
+  const members = listZipEntries(archive, tool)
+  assert.deepEqual(canonicalZipMemberProblems(members), [], members.join(', '))
+  assert.ok(members.includes('EnvHarbor.exe'), members.join(', '))
+  assert.ok(members.includes('-dashfile.txt'), members.join(', '))
+  assert.ok(members.includes('locales/'), members.join(', '))
+  assert.ok(members.includes('resources/app.asar'), members.join(', '))
+  assert.equal(members.some((m) => m === '.' || m.startsWith('./')), false, members.join(', '))
+  const extracted = join(root, 'extracted ü dir')
+  mkdirSync(extracted)
+  extractZipArchive(archive, extracted, tool)
+  assert.deepEqual(compareTrees(staged, extracted), [])
+})
+
+test('creating a ZIP from an empty directory fails instead of writing a synthetic root archive', (t) => {
+  let tool: ArchiveTool
+  try {
+    tool = resolveArchiveTool()
+  } catch {
+    t.skip('no usable tar on this host')
+    return
+  }
+  const root = mkdtempSync(join(tmpdir(), 'zip-empty-'))
+  const empty = join(root, 'empty')
+  mkdirSync(empty)
+  assert.throws(() => createZipArchive(join(root, 'empty.zip'), empty, tool), /empty directory/)
+  assert.equal(existsSync(join(root, 'empty.zip')), false)
+})
+
+test('assembling refuses a non-canonical archive listing and extracts nothing', () => {
+  const root = mkdtempSync(join(tmpdir(), 'zip-noncanonical-'))
+  const unpacked = makeCandidate(root)
+  const out = join(root, 'out')
+  mkdirSync(out)
+  const extract = join(root, 'extract')
+  let extracted = false
+  assert.throws(
+    () =>
+      assembleExtractableZip({
+        from: unpacked,
+        out,
+        version: '4.21.1',
+        extract,
+        allowUnverifiedPayloadIdentity: true,
+        hooks: {
+          createZipArchive: (zipPath: string) => writeFileSync(zipPath, 'not-a-real-archive'),
+          listZipEntries: () => ['./', ...zipRequirements().map((r) => `./${r}`)],
+          listZipEntriesVerbose: () => [],
+          extractZipArchive: () => {
+            extracted = true
+          }
+        }
+      }),
+    /archive failed validation; nothing was extracted/
+  )
+  assert.equal(extracted, false)
+  assert.equal(existsSync(extract), false)
+})
+
+test('only the enumerated ZIP-only additions may differ between source and staged trees', () => {
+  const root = mkdtempSync(join(tmpdir(), 'zip-additions-'))
+  const source = join(root, 'source')
+  const staged = join(root, 'staged')
+  write(join(source, 'EnvHarbor.exe'), 'exe')
+  write(join(source, 'resources/app.asar'), 'asar')
+  write(join(staged, 'EnvHarbor.exe'), 'exe')
+  write(join(staged, 'resources/app.asar'), 'asar')
+  write(join(staged, 'DISTRIBUTION-README.txt'), 'readme')
+  write(join(staged, 'EnvHarbor-Community-Portable.json'), '{}')
+  assert.deepEqual(zipOnlyAdditionProblems(source, staged), [])
+  write(join(staged, 'resources/extra.dll'), 'extra')
+  assert.ok(zipOnlyAdditionProblems(source, staged).some((p) => p.includes('outside the enumerated ZIP-only additions')))
+  rmSync(join(staged, 'resources/extra.dll'))
+  writeFileSync(join(staged, 'resources/app.asar'), 'tampered')
+  assert.ok(zipOnlyAdditionProblems(source, staged).some((p) => p.includes('changed a verified payload file')))
+  writeFileSync(join(source, 'EnvHarbor-Community-Portable.json'), '{}')
+  assert.ok(
+    zipOnlyAdditionProblems(source, staged).some((p) => p.includes('already contains the ZIP-only file')),
+    zipOnlyAdditionProblems(source, staged).join(' | ')
+  )
 })
 
 test('a non-regular entry in the extracted tree fails the comparison', (t) => {

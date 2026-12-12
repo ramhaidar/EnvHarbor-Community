@@ -16,7 +16,7 @@
  * argv array, so spaces, `&` and `;` in paths cannot be reinterpreted.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { win32 } from 'node:path'
 
 export type ArchiveToolName = 'windows-system-tar' | 'path-tar'
@@ -241,6 +241,11 @@ export const listZipEntriesVerbose = (archivePath: string, tool?: ArchiveTool): 
  * Write a ZIP from a directory. `-a` makes the archive format follow the file extension,
  * so no shell and no separate zip binary is needed; the same resolved tar implementation
  * that lists the source bundles also writes this one.
+ *
+ * Members are passed explicitly by their root-level names instead of `.`: archiving `.`
+ * stores a synthetic `./` root entry and a `./` prefix on every member, which tools such
+ * as WinRAR and 7-Zip present as a `.` directory. With `--` before the names, a leading
+ * dash cannot be read as an option, and every name reaches the process as one argv element.
  */
 export const createZipArchive = (
   zipPath: string,
@@ -248,7 +253,16 @@ export const createZipArchive = (
   tool?: ArchiveTool
 ): void => {
   const resolved = tool ?? resolveArchiveTool()
-  const args = ['-a', '-cf', zipPath, '-C', sourceDir, '.']
+  let members: string[]
+  try {
+    members = readdirSync(sourceDir).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  } catch (error) {
+    throw new Error(`cannot list ZIP source directory ${sourceDir}: ${(error as Error).message}`)
+  }
+  if (members.length === 0) {
+    throw new Error(`cannot create a ZIP from an empty directory: ${sourceDir}`)
+  }
+  const args = ['-a', '-cf', zipPath, '-C', sourceDir, '--', ...members]
   try {
     execFileSync(resolved.command, args, { stdio: 'inherit', windowsHide: true })
   } catch (error) {

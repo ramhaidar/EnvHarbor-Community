@@ -5,14 +5,18 @@ import is from 'electron-is'
 import { isLinux } from '@shared/utils'
 import {
   COMMUNITY_PRODUCT_NAME,
+  assertPortableDataDirectoryWritable,
   isCommunityBuild,
   resolveEffectiveUserDataPath,
+  resolveRuntimeDataRoot,
+  resolveZipPortableExecutableDir,
   validateSmokeFixtureLayout
 } from '@shared/community-data-path'
 import { admitsPluginRuntimeSmoke } from './plugins/SmokeAdmissionPolicy'
 import { getElectronResourcePath } from './utils/AppRuntimePath'
 
-const community = isCommunityBuild(app.getPath('exe'), process.env, app.isPackaged)
+const executablePath = app.getPath('exe')
+const community = isCommunityBuild(executablePath, process.env, app.isPackaged)
 const smokeAdmitted = admitsPluginRuntimeSmoke({ isPackaged: app.isPackaged, smoke: process.env.FLYENV_PLUGIN_SMOKE })
 
 if (smokeAdmitted) {
@@ -30,10 +34,22 @@ if (smokeAdmitted) {
   const portableDir = process.env?.PORTABLE_EXECUTABLE_DIR?.trim()
   if (community) {
     // Community builds never read, copy, or migrate official FlyEnv/PhpWebStudy data.
+    const zipPortableDir = resolveZipPortableExecutableDir({
+      executablePath,
+      community: true,
+      packaged: app.isPackaged,
+      platform: process.platform
+    })
+    if (zipPortableDir) {
+      assertPortableDataDirectoryWritable(resolveRuntimeDataRoot(zipPortableDir, true))
+    }
     const communityUserData = resolveEffectiveUserDataPath({
       appDataRoot: app.getPath('appData'),
       community: true,
-      portableExecutableDir: portableDir
+      portableExecutableDir: zipPortableDir ?? portableDir,
+      executablePath,
+      packaged: app.isPackaged,
+      platform: process.platform
     })
     app.setName(COMMUNITY_PRODUCT_NAME)
     app.setPath('userData', communityUserData)

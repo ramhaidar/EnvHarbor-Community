@@ -14,11 +14,14 @@ import test from 'node:test'
 
 import {
   DISTRIBUTION_README,
+  ZIP_PORTABLE_MARKER_FILE,
   ZIP_PUBLICATION_LIMITS,
   assembleZipDistribution,
   validateZipDistribution,
-  zipArtifactName
+  zipArtifactName,
+  zipRequirements
 } from './community-zip-distribution'
+import { canonicalZipMemberProblems, zipMemberProblems } from './lib/zip-safety'
 
 const workDir = mkdtempSync(join(tmpdir(), 'envforge-zip-'))
 test.after(() => rmSync(workDir, { recursive: true, force: true }))
@@ -115,10 +118,14 @@ test('an unpacked tree without the application executable is refused', () => {
   )
 })
 
-test('the readme does not claim portable semantics for an extracted tree', () => {
-  assert.match(DISTRIBUTION_README, /does NOT give the same data-root behaviour/)
+test('the readme describes the marker-based portable data root and its limits', () => {
+  assert.match(DISTRIBUTION_README, /EnvHarbor-Community-Portable\.json beside EnvHarbor\.exe marks this extracted/)
+  assert.match(DISTRIBUTION_README, /EnvHarbor-Community-Data beside EnvHarbor\.exe/)
+  assert.match(DISTRIBUTION_README, /no environment variable or/)
+  assert.match(DISTRIBUTION_README, /read-only, startup fails with a clear error instead of falling back to/)
+  assert.match(DISTRIBUTION_README, /credentials encrypted for one Windows/)
   assert.match(DISTRIBUTION_README, /libvips-42\.dll/)
-  assert.match(ZIP_PUBLICATION_LIMITS.join(' '), /not evidence that the extracted application is portable/)
+  assert.match(ZIP_PUBLICATION_LIMITS.join(' '), /a build without marker support ignores the marker and is not portable/)
 })
 
 test('writing the readme into the preserved candidate directory is refused', () => {
@@ -140,6 +147,32 @@ test('writing the readme into the preserved candidate directory is refused', () 
     /refusing to write the distribution readme into the preserved candidate/
   )
   assert.equal(existsSync(join(from, 'DISTRIBUTION-README.txt')), false)
+})
+
+test('a newly assembled ZIP is canonical and carries the portable marker at its root', () => {
+  const { from, outDir } = makeUnpacked()
+  const { zipPath, members } = assembleZipDistribution({ from, outDir, version: '4.21.1', internalFixture: true })
+  assert.deepEqual(canonicalZipMemberProblems(members), [], members.slice(0, 5).join(', '))
+  assert.ok(members.includes('EnvHarbor.exe'))
+  assert.ok(members.includes(ZIP_PORTABLE_MARKER_FILE))
+  assert.ok(members.includes('DISTRIBUTION-README.txt'))
+  assert.equal(members.some((m) => m.startsWith('./') || m.startsWith('.\\') || m === '.'), false)
+  assert.equal(existsSync(join(from, ZIP_PORTABLE_MARKER_FILE)), true)
+  assert.deepEqual(validateZipDistribution(zipPath), [])
+})
+
+test('a synthetic root entry or leading dot prefix fails canonical validation of a distribution ZIP', () => {
+  const { outDir } = makeUnpacked()
+  const { zipPath } = assembleZipDistribution({ from: makeUnpacked().from, outDir, version: '4.21.1', internalFixture: true })
+  for (const bad of ['./', '.\\', './EnvHarbor.exe', '.\\EnvHarbor.exe']) {
+    const problems = validateZipDistribution(zipPath, [bad, ...zipRequirements()])
+    assert.ok(problems.some((p) => p.includes('non-canonical')), `${bad}: ${problems.join(' | ')}`)
+  }
+})
+
+test('historical dot-prefixed archives still pass member safety, separate from canonical output', () => {
+  assert.deepEqual(zipMemberProblems(['./', './EnvHarbor.exe', './resources/app.asar']), [])
+  assert.ok(canonicalZipMemberProblems(['./', './EnvHarbor.exe']).length === 2)
 })
 
 test('the fixture helper refuses a call that did not opt in as internal', () => {

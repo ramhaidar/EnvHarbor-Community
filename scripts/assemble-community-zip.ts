@@ -17,8 +17,9 @@
  *   3. The archive destination, the staging directory and the extraction directory must all
  *      be disjoint from the source tree, its build-output parent and every frozen candidate,
  *      after realpath resolution.
- *   4. The source tree is copied into an exclusive staging directory; the distribution
- *      readme is written into the copy, never into the source.
+ *   4. The source tree is copied into an exclusive staging directory; only the enumerated
+ *      ZIP-only additions (distribution readme and portable marker) are written into the
+ *      copy, never into the source, and every other staged byte must match the source.
  *   5. The archive is built at a temporary path and published with no-clobber semantics, so
  *      an existing file is never replaced.
  *   6. The archive is checked as an archive — member safety, required members, update
@@ -48,9 +49,12 @@ import { dirname, join, resolve } from 'node:path'
 import { createZipArchive, extractZipArchive, listZipEntries, listZipEntriesVerbose } from './lib/archive-tool'
 import { parseStrictManifest, payloadManifestProblems } from './lib/payload-identity'
 import { OWNERSHIP_MARKER, checkSafeOutputDir } from './lib/safe-output'
-import { compareTrees, sameFile, zipMemberProblems } from './lib/zip-safety'
+import { collectTreeHashes, compareTrees, sameFile, zipMemberProblems } from './lib/zip-safety'
 import {
   DISTRIBUTION_README,
+  ZIP_ONLY_ADDITIONS,
+  ZIP_PORTABLE_MARKER_FILE,
+  renderZipPortableMarker,
   validateZipDistribution,
   zipArtifactName
 } from './community-zip-distribution'
@@ -250,6 +254,46 @@ export const payloadIdentity = (from: string, payloadManifest?: string): Provena
 }
 
 /**
+ * The staged ZIP tree may differ from the verified source tree only by the enumerated
+ * ZIP-only additions. A source tree already carrying one of those files, a changed or
+ * missing payload file, or any other addition fails here.
+ */
+export const zipOnlyAdditionProblems = (sourceRoot: string, stagedRoot: string): string[] => {
+  const problems: string[] = []
+  const allowed = new Set<string>(ZIP_ONLY_ADDITIONS)
+  const source = collectTreeHashes(sourceRoot)
+  const staged = collectTreeHashes(stagedRoot)
+  if (source.skipped.length > 0) {
+    problems.push(`source tree has unhashed files: ${source.skipped.slice(0, 5).join('; ')}`)
+  }
+  if (staged.skipped.length > 0) {
+    problems.push(`staged tree has unhashed files: ${staged.skipped.slice(0, 5).join('; ')}`)
+  }
+  for (const addition of ZIP_ONLY_ADDITIONS) {
+    if (source.files.has(addition)) {
+      problems.push(`source tree already contains the ZIP-only file ${addition}`)
+    }
+    if (!staged.files.has(addition)) {
+      problems.push(`staged tree is missing the enumerated ZIP-only addition: ${addition}`)
+    }
+  }
+  for (const [path, entry] of source.files) {
+    const got = staged.files.get(path)
+    if (got === undefined) {
+      problems.push(`staged tree is missing a verified payload file: ${path}`)
+    } else if (got.sha256 !== entry.sha256 || got.size !== entry.size) {
+      problems.push(`staged tree changed a verified payload file: ${path}`)
+    }
+  }
+  for (const path of staged.files.keys()) {
+    if (!source.files.has(path) && !allowed.has(path)) {
+      problems.push(`staged tree adds a file outside the enumerated ZIP-only additions: ${path}`)
+    }
+  }
+  return problems
+}
+
+/**
  * The single admission decision. An archive is release-qualified only when an extraction pass ran,
  * the payload identity is proven, and no archive or content problem was found. Kept pure and
  * exported so the decision itself can be tested apart from the filesystem and the archive tool.
@@ -359,8 +403,17 @@ export const assembleExtractableZip = (options: AssembleOptions): AssembleResult
     )
   }
 
-  // The readme belongs to the distribution, not to the preserved candidate.
+  // The readme and portable marker belong to the distribution, not to the preserved candidate.
   writeFileSync(join(stagedTree, 'DISTRIBUTION-README.txt'), DISTRIBUTION_README, 'utf8')
+  writeFileSync(join(stagedTree, ZIP_PORTABLE_MARKER_FILE), renderZipPortableMarker(), 'utf8')
+  const additionProblems = zipOnlyAdditionProblems(from, stagedTree)
+  if (additionProblems.length > 0) {
+    throw new Error(
+      [`staging copy differs from the source tree beyond the enumerated ZIP-only additions: ${from}`, ...additionProblems.slice(0, 10)].join(
+        '\n  '
+      )
+    )
+  }
 
   // Build at a temporary path. The archive earns its release name only after every check passes:
   // before that, nothing exists under that name, so a rejected archive can never be mistaken for a

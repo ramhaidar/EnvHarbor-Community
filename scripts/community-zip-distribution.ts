@@ -6,14 +6,22 @@
  * LGPL-covered libvips DLLs, so an extractable directory form is prepared as the
  * public-distribution alternative. The standalone portable EXE stays a private candidate.
  *
- * This module only assembles and validates. It does not publish, and it does not claim the
- * extracted tree has the same data-root semantics as the portable EXE — that is a property
- * of the application, not of the archive layout.
+ * This module only assembles and validates. It does not publish. Portable data-root
+ * behaviour comes from the ZIP-only marker written into the verified staging copy: a
+ * packaged Windows community build recognizing that marker beside its executable keeps
+ * its data under `EnvHarbor-Community-Data` there.
  */
 import { existsSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 
 import { createZipArchive, listZipEntries } from './lib/archive-tool'
+import { canonicalZipMemberProblems } from './lib/zip-safety'
+import {
+  ZIP_PORTABLE_MARKER_FILE,
+  renderZipPortableMarker
+} from '../src/shared/community-data-path'
+
+export { ZIP_PORTABLE_MARKER_FILE, renderZipPortableMarker }
 
 export const DEFAULT_UNPACKED_DIR = 'release-community/win-unpacked'
 
@@ -21,18 +29,26 @@ export const zipArtifactName = (version: string): string =>
   `EnvHarbor-Community-${version}-win64-portable.zip`
 
 /** Distributed readme. States what is and is not true of an extracted tree. */
-export const DISTRIBUTION_README = `EnvHarbor Community — extractable Windows x64 distribution
+export const DISTRIBUTION_README = `EnvHarbor Community — portable Windows x64 ZIP distribution
 ================================================================
 
-This archive is the unpacked application, not the self-extracting portable executable.
+This archive is the unpacked application in portable ZIP form. Extract it with Windows
+Explorer, 7-Zip or WinRAR and run EnvHarbor.exe directly; no environment variable or
+launcher script is needed.
 
 Data root
 ---------
-Extracting this archive does NOT give the same data-root behaviour as the portable
-executable. Run EnvHarbor.exe and confirm where it writes its data before relying on
-isolation. To keep this copy away from your normal data, set the documented community
-data-root environment variable for the session that launches it. Do not assume the
-extracted tree is portable merely because it was extracted.
+The file EnvHarbor-Community-Portable.json beside EnvHarbor.exe marks this extracted
+copy as portable. On this Windows community build, application-managed data is kept
+under EnvHarbor-Community-Data beside EnvHarbor.exe: user data, session data, logs, the
+runtime root and dependent services all use that directory. Moving the whole extracted
+folder moves that data with it, and two extracted copies keep separate data. If the
+folder is read-only, startup fails with a clear error instead of falling back to
+installed data. To run as an installed build instead, use the Setup installer; do not
+copy the marker into an installed copy expecting it to be ignored. Windows itself may
+still record operating-system traces such as recent-file entries; only
+application-managed data is covered here, and credentials encrypted for one Windows
+account or machine may not decrypt under another.
 
 Replacing the image library
 ---------------------------
@@ -97,6 +113,7 @@ export const assembleZipDistribution = (options: {
     )
   }
   writeFileSync(join(from, 'DISTRIBUTION-README.txt'), DISTRIBUTION_README, 'utf8')
+  writeFileSync(join(from, ZIP_PORTABLE_MARKER_FILE), renderZipPortableMarker(), 'utf8')
   const zipPath = join(options.outDir, zipArtifactName(options.version))
   createZipArchive(zipPath, from)
   return { zipPath, members: listZipEntries(zipPath) }
@@ -105,10 +122,14 @@ export const assembleZipDistribution = (options: {
 const normalise = (entry: string): string =>
   entry.replace(/[\\/]+/g, '/').replace(/^\.\//, '').replace(/\/$/, '')
 
+/** The only files the ZIP assembly may add to the verified payload, in the staging copy. */
+export const ZIP_ONLY_ADDITIONS = ['DISTRIBUTION-README.txt', ZIP_PORTABLE_MARKER_FILE] as const
+
 /** Required members of a distributable ZIP. Paths are relative to the archive root. */
 export const zipRequirements = (): string[] => [
   'EnvHarbor.exe',
   'DISTRIBUTION-README.txt',
+  ZIP_PORTABLE_MARKER_FILE,
   'resources/app.asar',
   'resources/app.asar.unpacked/node_modules/@img/sharp-win32-x64/lib/libvips-42.dll',
   'resources/app.asar.unpacked/node_modules/@img/sharp-win32-x64/lib/libvips-cpp-8.18.7.dll',
@@ -131,7 +152,11 @@ export const validateZipDistribution = (zipPath: string, members?: string[]): st
   }
   // One listing per archive: the caller that already read the members hands them in, so the
   // contract check and the member-safety check cannot disagree about the same archive.
-  const listed = (members ?? listZipEntries(zipPath)).map(normalise)
+  // Canonical-layout problems are reported on the raw names before any normalisation;
+  // historical archives stay checkable through zipMemberProblems, not through this validator.
+  const rawMembers = members ?? listZipEntries(zipPath)
+  problems.push(...canonicalZipMemberProblems(rawMembers))
+  const listed = rawMembers.map(normalise)
   const present = new Set(listed)
   for (const required of zipRequirements()) {
     if (!present.has(required)) {
@@ -151,9 +176,9 @@ export const validateZipDistribution = (zipPath: string, members?: string[]): st
   return problems
 }
 
-/** Portable semantics are a property of the application, never inferred from the layout. */
+/** Portable semantics come from the marker in a build that recognizes it, never from layout alone. */
 export const ZIP_PUBLICATION_LIMITS = [
-  'The ZIP is an extractable directory form only. It is not evidence that the extracted application is portable, and it does not by itself discharge every LGPL obligation.',
+  'Portable data-root behaviour comes from the ZIP-only marker beside EnvHarbor.exe in a packaged Windows community build that recognizes it; a build without marker support ignores the marker and is not portable.',
   'Replacing the two libvips DLLs is necessary but the notice set and corresponding source must ship alongside the archive.',
-  'Publication still requires the owner decisions recorded in the qualification report.'
+  'Publication still requires the owner decisions recorded in the qualification report and a packaged runtime check of the matching build.'
 ] as const

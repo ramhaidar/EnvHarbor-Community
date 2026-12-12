@@ -1,7 +1,12 @@
 # Portable Build
 
 `EnvHarbor-Community-Portable-<version>.exe` is a single executable. Everything it
-creates stays in a folder beside the executable.
+creates stays in a folder beside the executable. The portable ZIP
+(`EnvHarbor-Community-<version>-win64-portable.zip`) behaves the same way: extract it
+anywhere and run `EnvHarbor.exe`; the `EnvHarbor-Community-Portable.json` marker beside
+the executable selects `EnvHarbor-Community-Data\` beside it as the single data root,
+with no environment variable needed. A read-only extraction folder fails startup
+clearly instead of falling back to installed data.
 
 ## How it behaves
 
