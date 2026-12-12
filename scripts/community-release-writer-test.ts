@@ -217,7 +217,7 @@ test('writer staging deletes via the documented route, uploads only policy names
   assert.deepEqual(afterStage.uploads.map((u) => u.name).sort(), [...POLICY_NAMES].sort())
   assert.equal(afterStage.release.title, 'EnvHarbor Community 4.21.2')
   assert.equal(afterStage.release.body, 'replacement body\n')
-  assert.equal(afterStage.release.target_commitish, SOURCE_COMMIT)
+  assert.equal(afterStage.release.target_commitish, '1ac542c2dca9366badcf6eeaee1f95f0cba1815e', 'target_commitish must not be patched on an existing release (it detaches tag_name)')
   assert.equal(afterStage.release.prerelease, true)
   assert.equal(afterStage.release.draft, true, 'staging must keep the release a draft')
 

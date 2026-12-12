@@ -1245,7 +1245,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_REPLACE_ID: ${{ inputs.replace_release_id }}
-          SOURCE_COMMIT: ${{ steps.identity.outputs.source_commit }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           export GH_REPO="${GITHUB_REPOSITORY}"
@@ -1282,7 +1281,10 @@ jobs:
             fi
             echo "uploaded ${name} to the retired draft"
           done < upload-list.txt
-          jq -n --arg title "EnvHarbor Community ${RELEASE_VERSION}" --arg target "${SOURCE_COMMIT}" --argjson prerelease "${PRERELEASE}" --rawfile body release-body.md '{title: $title, body: $body, target_commitish: $target, prerelease: $prerelease}' > replace-payload.json
+          # Never PATCH target_commitish on an existing release: GitHub detaches
+          # tag_name (untagged-<hash>) when it changes. The moved tag already
+          # points at the built commit; target_commitish stays as recorded.
+          jq -n --arg title "EnvHarbor Community ${RELEASE_VERSION}" --argjson prerelease "${PRERELEASE}" --rawfile body release-body.md '{title: $title, body: $body, prerelease: $prerelease}' > replace-payload.json
           gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${INPUT_REPLACE_ID}" --input replace-payload.json
           echo "replacement assets staged in the retired draft"
 
