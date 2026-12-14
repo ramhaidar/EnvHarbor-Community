@@ -3,7 +3,14 @@
     class="relative flex justify-center items-center py-5 bg-[#33445526] w-full rounded-md dark:bg-[#32364A]"
   >
     <div class="flex items-center">
-      <div class="w-[130px] flex items-center gap-1">
+      <div class="w-[180px] flex items-center gap-1">
+        <yb-icon
+          v-if="icon"
+          :svg="icon"
+          :class="{ [`p-${iconPadding}`]: iconPadding || null }"
+          width="20"
+          height="20"
+        />
         <div class="truncate">{{ title }}</div>
         <el-tooltip
           v-if="plugin"
@@ -36,6 +43,8 @@
   const props = defineProps<{
     label: string | StringFn | undefined
     typeFlag: string
+    icon?: any
+    iconPadding?: number
     plugin?: {
       id: string
       version: string

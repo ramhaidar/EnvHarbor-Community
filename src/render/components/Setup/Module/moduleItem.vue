@@ -33,7 +33,7 @@
   <div class="grid grid-cols-3 2xl:grid-cols-4 gap-4">
     <template v-for="i in customerModule" :key="i.id">
       <div class="flex items-center justify-center w-full">
-        <ModuleShowHide :label="i.label" :type-flag="i.typeFlag">
+        <ModuleShowHide :label="i.label" :type-flag="i.typeFlag" :icon="i.icon">
           <template #default>
             <div class="absolute top-0 left-0 right-0">
               <el-button link class="absolute left-1 top-1" @click.stop="showAddModule(i)">
@@ -53,6 +53,8 @@
           :label="i.label"
           :type-flag="i.typeFlag"
           :plugin="i.plugin"
+          :icon="i.icon"
+          :icon-padding="i.iconPadding"
         ></ModuleShowHide>
       </div>
     </template>
