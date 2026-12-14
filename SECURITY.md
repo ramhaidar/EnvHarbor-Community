@@ -63,11 +63,11 @@ A file that cannot be read is copied to a unique `host.recovery-*.json`, a
 `host.json.recovery-required` marker blocks further saves, and the UI reports the
 problem instead of showing an empty site list.
 
-### Upstream feedback submission (disabled)
+### Upstream feedback submission (removed)
 
-`feedback` posted to `https://api.one-env.com/api/app/feedback_app`. In community builds
-the renderer now writes the report to a local file the user chooses and says so, and the
-main-process handler refuses to POST at all, so the behaviour cannot regress silently.
+The in-app feedback form was removed 2026-12-14. The About tab links to
+`https://github.com/ramhaidar/EnvHarbor-Community/issues`; no feedback is posted to the
+upstream service and no local report file is written.
 
 ## Out of scope
 

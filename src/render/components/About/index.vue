@@ -24,9 +24,8 @@
         </el-col>
       </el-row>
       <div style="margin: 20px 20px 0">
-        <span style="margin-right: 12px">{{ $t('feedback.anythingToSay') }}</span>
-        <el-button type="primary" @click.stop="toFeedback">{{
-          $t('feedback.sendMessage')
+        <el-button type="primary" @click.stop="openIssues">{{
+          $t('feedback.openGithubIssues')
         }}</el-button>
       </div>
     </div>
@@ -35,19 +34,17 @@
 
 <script setup lang="ts">
   import { ref, onMounted, onUnmounted } from 'vue'
-  import { AsyncComponentShow } from '@/util/AsyncComponent'
-  import { app } from '@/util/NodeFn'
+  import { app, shell } from '@/util/NodeFn'
   import IPC from '@/util/IPC'
   import { isCommunityEdition } from '@shared/build-edition'
+  import { COMMUNITY_ISSUES_URL } from '@shared/community-branding'
 
   const community = isCommunityEdition()
 
   const version = ref('')
 
-  const toFeedback = () => {
-    import('@/components/Feedback/index.vue').then((res) => {
-      AsyncComponentShow(res.default).then()
-    })
+  const openIssues = () => {
+    shell.openExternal(COMMUNITY_ISSUES_URL)
   }
   let times = 0
   let timer: any

@@ -1,17 +1,8 @@
 {
-  "email": "E-pošta",
-  "country": "Zemlja",
-  "message": "Poruka",
-  "messagelengthErr": "Duljina poruke je 5 - 1024",
-  "sendMessage": "Pošalji Poruku",
-  "anythingToSay": "Imate li što za reći",
-  "noSelected": "Ništa odabrano",
-  "inputFilter": "Unesi za filtriranje",
   "about": {
     "thanks": "Hvala što koristite FlyEnv. Ako imate pitanja ili prijedloga, pridružite se zajednici ili pošaljite GitHub issue.",
     "starSponsor": "Ako vam je FlyEnv koristan, označite projekt zvjezdicom i podržite ga. Hvala!",
     "github": "GitHub:",
     "sponsor": "Sponzoriraj:"
-  },
-  "savedLocally": "Feedback was saved to your Downloads folder. Nothing was sent to any server."
+  }
 }

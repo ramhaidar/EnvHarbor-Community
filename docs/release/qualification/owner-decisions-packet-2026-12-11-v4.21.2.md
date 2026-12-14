@@ -200,7 +200,7 @@ Packaged evidence measured on this candidate, current Windows account, disposabl
 | Redis 8.12.2 and 7.4.11 | PASS | both installed from the Service tab; GUI start, `PING`/`SET`/`GET`/`SAVE`, GUI stop, GUI restart reloaded the stored key; starting the second version replaced the first through the single-instance safeguard |
 | Occupied-port modal | PASS | unrelated listener on 6379 produced `Redis Port 6379 In Use`, naming the port and quoting `bind: Address already in use`; `Open Redis Configuration` opened the real `redis-8.conf`, a save to `port 6380` recovered the start on 6380 while the unrelated listener kept 6379 |
 | Sharp and packaged ConPTY | PASS (module) | shipped `app.asar.unpacked` sharp under Electron 45.7.0: 64×32 PNG → 16×8 JPEG, metadata decoded, source buffer unchanged; shipped `node-pty` spawned real `cmd.exe`, `PTY_OK` returned with exit code 7 propagated, `ver` returned 10.0.26100.1742 exit 0 |
-| Sharp GUI workflow, Capturer, feedback export, plugin panel, GUI terminal | NOT RUN | no surface reached in bounded navigation; the floating control opens the AI assistant |
+| Sharp GUI workflow, Capturer, About GitHub Issues link (feedback form removed 2026-12-14), plugin panel, GUI terminal | NOT RUN | no surface reached in bounded navigation; the floating control opens the AI assistant |
 | Credential migration under 45.7.0 | BLOCKED | `safeStorage` is used only for plugin install secrets and plugin installation needs a trusted HTTPS endpoint; a direct round trip would not be application-path evidence |
 | Standard-user / UAC | NOT RUN | every result above is on the current administrator account; no disposable standard-user VM exists |
 

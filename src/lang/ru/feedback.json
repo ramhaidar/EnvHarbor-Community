@@ -1,17 +1,8 @@
 {
-  "email": "E-Mail",
-  "country": "Страна",
-  "message": "Сообщение",
-  "messagelengthErr": "Длина сообщения 5 - 1024",
-  "sendMessage": "Отправить сообщение",
-  "anythingToSay": "Всё, что нужно сказать",
-  "noSelected": "Не выбрано",
-  "inputFilter": "Ввод в фильтр",
   "about": {
     "thanks": "Спасибо за использование FlyEnv. Если у вас есть вопросы или предложения, присоединяйтесь к сообществу или создайте issue на GitHub.",
     "starSponsor": "Если FlyEnv оказался полезен, поставьте проекту звезду и поддержите его. Спасибо!",
     "github": "GitHub:",
     "sponsor": "Поддержать:"
-  },
-  "savedLocally": "Feedback was saved to your Downloads folder. Nothing was sent to any server."
+  }
 }

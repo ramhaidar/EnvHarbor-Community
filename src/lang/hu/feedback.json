@@ -1,17 +1,8 @@
 {
-  "email": "E-mail",
-  "country": "Ország",
-  "message": "Üzenet",
-  "messagelengthErr": "Az üzenet hossza 5 - 1024 karakter lehet",
-  "sendMessage": "Üzenet küldése",
-  "anythingToSay": "Van mondanivalója?",
-  "noSelected": "Nincs kiválasztva",
-  "inputFilter": "Szűrőbeviteli mező",
   "about": {
     "thanks": "Köszönjük, hogy a FlyEnv-et használja. Kérdésekkel vagy javaslatokkal csatlakozzon a közösséghez, vagy küldjön GitHub-issue-t.",
     "starSponsor": "Ha hasznosnak találja a FlyEnv-et, csillagozza meg és támogassa a projektet. Köszönjük!",
     "github": "GitHub:",
     "sponsor": "Támogatás:"
-  },
-  "savedLocally": "Feedback was saved to your Downloads folder. Nothing was sent to any server."
+  }
 }

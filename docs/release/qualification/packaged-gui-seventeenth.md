@@ -2,6 +2,8 @@
 
 Scope: interactive GUI observations on the preserved seventeenth candidate, run in this session with a computer-use driver. This is a developer-host sweep, not a clean Windows VM, and it does not close K4, K5, K7 or the plugin lifecycle.
 
+**Update 2026-12-14:** the About "Send Message" feedback form was removed in favour of a GitHub Issues link (https://github.com/ramhaidar/EnvHarbor-Community/issues); row G-10 and the `envforge-feedback-*.txt` evidence below describe the seventeenth candidate as shipped and are retained as history.
+
 ## Candidate and environment
 
 | Field | Value |

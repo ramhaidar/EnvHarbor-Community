@@ -115,7 +115,7 @@ const lines = [
   ...(runUrl ? [`- Build run: ${runUrl}`] : []),
   '- Signing: none of the downloads carries a publisher identity (see Signing status).',
   '- Updates: this build has no update service and never polls an upstream feed.',
-  '- Feedback: reports are exported to a local file; nothing is submitted to a remote service.',
+  '- Feedback: report issues at https://github.com/ramhaidar/EnvHarbor-Community/issues.',
   '- Attribution: EnvHarbor Community is an independent fork of FlyEnv by Pengfei Xu',
   '  (https://github.com/xpf0000/FlyEnv). It is not endorsed by upstream.',
   ''

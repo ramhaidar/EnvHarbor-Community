@@ -1,17 +1,9 @@
 {
-  "email": "Email",
-  "country": "Negara",
-  "message": "Pesan",
-  "messagelengthErr": "Panjang pesan adalah 5 - 1024 karakter",
-  "sendMessage": "Kirim Pesan",
-  "anythingToSay": "Ada yang ingin disampaikan?",
-  "noSelected": "Tidak Ada yang Dipilih",
-  "inputFilter": "Masukkan untuk Filter",
+  "openGithubIssues": "Buka GitHub Issues",
   "about": {
-    "thanks": "Terima kasih telah menggunakan FlyEnv. Jika ada pertanyaan atau saran, bergabunglah dengan komunitas atau kirim GitHub Issue.",
+    "thanks": "Terima kasih telah menggunakan FlyEnv. Jika ada pertanyaan atau saran, silakan buka GitHub Issue.",
     "starSponsor": "Jika FlyEnv bermanfaat, beri bintang dan dukung proyek ini. Terima kasih!",
     "github": "GitHub:",
     "sponsor": "Sponsor:"
-  },
-  "savedLocally": "Feedback was saved to your Downloads folder. Nothing was sent to any server."
+  }
 }

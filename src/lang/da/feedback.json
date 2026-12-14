@@ -1,17 +1,8 @@
 {
-  "email": "E-mail",
-  "country": "Land",
-  "message": "Besked",
-  "messagelengthErr": "Beskedlængde er 5 - 1024",
-  "sendMessage": "Send Besked",
-  "anythingToSay": "Noget at sige",
-  "noSelected": "Ingen Valgt",
-  "inputFilter": "Input To Filter (Automatic Copy)",
   "about": {
     "thanks": "Tak fordi du bruger FlyEnv. Hvis du har spørgsmål eller forslag, kan du deltage i fællesskabet eller oprette en GitHub-issue.",
     "starSponsor": "Hvis FlyEnv er nyttigt for dig, så giv projektet en stjerne og støt det. Tak!",
     "github": "GitHub:",
     "sponsor": "Sponsorer:"
-  },
-  "savedLocally": "Feedback was saved to your Downloads folder. Nothing was sent to any server."
+  }
 }

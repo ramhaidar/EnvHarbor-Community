@@ -92,6 +92,8 @@ of that: no `IPC.send` inside the community branch, no `showSaveDialog`, a local
 `MessageError` on failure, the untouched upstream branch, the main-process refusal, and
 the per-locale message. A mutation that removes the write makes the suite fail.
 
+**Update 2026-12-14:** the feedback form described above was removed (branch `chore/remove-dead-feedback`): the About tab now links to https://github.com/ramhaidar/EnvHarbor-Community/issues and no report is written to Downloads. The rows above remain as the historical record for those builds.
+
 ### Still not run against this build
 
 | Check | Why |

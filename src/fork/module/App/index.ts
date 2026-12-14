@@ -11,7 +11,7 @@ import type { SoftInstalled } from '@shared/app'
 import { isDEB } from '../../util/Linux'
 import { GitHubAccountService } from './GitHubAccount'
 import { getLicensePublicKey } from '@shared/license'
-import { isCommunityEdition, shouldCheckForUpdates } from '@shared/build-edition'
+import { shouldCheckForUpdates } from '@shared/build-edition'
 
 class App extends Base {
   private readonly githubAccount = new GitHubAccountService()
@@ -89,43 +89,6 @@ class App extends Base {
         })
         .catch((err) => {
           reject(err)
-        })
-    })
-  }
-
-  feedback(info: any) {
-    return new ForkPromise(async (resolve, reject) => {
-      // Community builds must not post user data to the upstream FlyEnv service. The
-      // renderer writes a local report instead; this guard is the boundary that makes
-      // the promise true even if a future UI change forgets the check.
-      if (isCommunityEdition()) {
-        reject(
-          new Error(
-            'Feedback submission is disabled in EnvHarbor Community: nothing is sent to the upstream service.'
-          )
-        )
-        return
-      }
-      const uuid = await machineId()
-
-      const data = {
-        uuid,
-        ...info
-      }
-
-      console.log('data: ', data)
-
-      axios({
-        url: 'https://api.one-env.com/api/app/feedback_app',
-        method: 'post',
-        data,
-        proxy: this.getAxiosProxy()
-      })
-        .then(() => {
-          resolve(true)
-        })
-        .catch((e) => {
-          reject(e)
         })
     })
   }

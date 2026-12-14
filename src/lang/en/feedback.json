@@ -1,17 +1,9 @@
 {
-  "email": "EMail",
-  "country": "Country",
-  "message": "Message",
-  "messagelengthErr": "Message length is 5 - 1024",
-  "sendMessage": "Send Message",
-  "anythingToSay": "Anything to say",
-  "noSelected": "No Selected",
-  "inputFilter": "Input To Filter",
+  "openGithubIssues": "Open GitHub Issues",
   "about": {
-    "thanks": "Thanks for using FlyEnv. If you have any questions or suggestions, you can join the community for discussion. You can also submit GitHub Issues",
+    "thanks": "Thanks for using FlyEnv. If you have any questions or suggestions, please open a GitHub Issue.",
     "starSponsor": "If FlyEnv is helpful to you, please star and sponsor for the project. Thanks",
     "github": "GitHub:",
     "sponsor": "Sponsor:"
-  },
-  "savedLocally": "Feedback was saved to your Downloads folder. Nothing was sent to any server."
+  }
 }

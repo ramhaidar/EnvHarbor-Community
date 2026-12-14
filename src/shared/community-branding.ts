@@ -2,6 +2,7 @@ import { isCommunityEdition } from './build-edition'
 
 export const COMMUNITY_BRAND_NAME = 'EnvHarbor Community'
 export const COMMUNITY_SHORT_NAME = 'EnvHarbor'
+export const COMMUNITY_ISSUES_URL = 'https://github.com/ramhaidar/EnvHarbor-Community/issues'
 
 export function communityMcpServerLabel(community = isCommunityEdition()): string {
   return community ? `${COMMUNITY_SHORT_NAME} MCP Server` : 'FlyEnv MCP Server'

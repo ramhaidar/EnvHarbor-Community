@@ -1,17 +1,8 @@
 {
-  "email": "EMail",
-  "country": "W związku z powyższym Komisja stwierdza, że w okresie objętym dochodzeniem przeglądowym przywóz produktu objętego postępowaniem z ChRL nie mógł zostać objęty środkami antydumpingowymi.",
-  "message": "Wiadomość",
-  "messagelengthErr": "Długość wiadomości to 5 - 1024",
-  "sendMessage": "Wyślij wiadomość",
-  "anythingToSay": "Wszystko do powiedzenia",
-  "noSelected": "Nie wybrano",
-  "inputFilter": "Wejście do filtra",
   "about": {
     "thanks": "Dziękujemy za korzystanie z FlyEnv. W razie pytań lub sugestii dołącz do społeczności albo zgłoś problem na GitHubie.",
     "starSponsor": "Jeśli FlyEnv jest pomocny, dodaj projektowi gwiazdkę i wesprzyj go. Dziękujemy!",
     "github": "GitHub:",
     "sponsor": "Sponsoruj:"
-  },
-  "savedLocally": "Feedback was saved to your Downloads folder. Nothing was sent to any server."
+  }
 }

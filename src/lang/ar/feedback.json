@@ -1,17 +1,8 @@
 {
-  "email": "البريد الإلكتروني",
-  "country": "البلد",
-  "message": "الرسالة",
-  "messagelengthErr": "طول الرسالة بين 5 و 1024",
-  "sendMessage": "إرسال الرسالة",
-  "anythingToSay": "أي شيء تريد قوله",
-  "noSelected": "لا شيء محدد",
-  "inputFilter": "إدخال للتصفية",
   "about": {
     "thanks": "شكرًا لاستخدامك FlyEnv. إذا كانت لديك أسئلة أو اقتراحات، فانضم إلى المجتمع للنقاش أو أرسل مشكلة على GitHub.",
     "starSponsor": "إذا كان FlyEnv مفيدًا لك، فأضف نجمة للمشروع وادعمه. شكرًا!",
     "github": "GitHub:",
     "sponsor": "الرعاية:"
-  },
-  "savedLocally": "Feedback was saved to your Downloads folder. Nothing was sent to any server."
+  }
 }

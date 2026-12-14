@@ -1,17 +1,8 @@
 {
-  "email": "Email-uri",
-  "country": "Țară",
-  "message": "Mesaj",
-  "messagelengthErr": "Lungimea mesajului este 5 - 1024",
-  "sendMessage": "Trimite mesaj",
-  "anythingToSay": "Orice să spun",
-  "noSelected": "Nici un selectat",
-  "inputFilter": "Intrare în filtru",
   "about": {
     "thanks": "Vă mulțumim că folosiți FlyEnv. Pentru întrebări sau sugestii, alăturați-vă comunității sau trimiteți un issue pe GitHub.",
     "starSponsor": "Dacă FlyEnv vă este util, acordați proiectului o stea și susțineți-l. Mulțumim!",
     "github": "GitHub:",
     "sponsor": "Sponsor:"
-  },
-  "savedLocally": "Feedback was saved to your Downloads folder. Nothing was sent to any server."
+  }
 }

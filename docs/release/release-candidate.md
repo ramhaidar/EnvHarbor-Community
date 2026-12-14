@@ -127,7 +127,7 @@ Rust crate sources, K1, or any of K4–K7.
 | Unused RSA library removed from the package | `node_modules/node-rsa` is excluded by the community builder config (it stays declared so `yarn.lock` is untouched) and the packaged archive lists 0 entries for it; nothing in `dist/` imports it |
 | EnvForge icon wiring | builder points at `build/icons/envforge/envforge.ico` plus both NSIS bitmaps; `scripts/community-branding-assets-test.ts` asserts the wiring and the byte-level integrity of the ICO frames; the packaged window, taskbar and About page were visually confirmed |
 | Site list migration in the packaged app | a legacy `host.json` seeded into a portable data root was migrated to the versioned envelope with both records, a valid checksum and one recovery copy |
-| Feedback export in the packaged app | writes `envforge-feedback-<timestamp>.txt` to Downloads, shows the exact path, reveals the file, and never claims a submission |
+| Feedback form | removed 2026-12-14: the About tab links to GitHub Issues and no local feedback file is written |
 | Portable isolation | two concurrent portable instances wrote only inside their own `EnvForge-Community-Data`; no `%APPDATA%` writes (`docs/release/portable-relocation.md`) |
 | Tray icon path | fixed from a non-existent `static/32x32.png` to the shipped community `32x32@1x.png` pair |
 | All-locale branding | 34 locales audited; every remaining `flyenv.com` link is labelled as upstream documentation |
@@ -148,7 +148,7 @@ Rust crate sources, K1, or any of K4–K7.
 5. Sixth build: the feedback export no longer depends on the native save dialog (it
    failed in the packaged app), `feedback.saveReportTitle` was removed from all 34 locales,
    `feedback.savedLocally` now says the report goes to Downloads, and the packaged archive
-   excludes `node_modules/node-rsa`.
+   excludes `node_modules/node-rsa`. (Superseded 2026-12-14: the feedback form was removed in favour of the GitHub Issues link.)
 6. Seventh build: version preflight, upload admission, host-store schema preservation and
    error propagation from the five service callers.
 7. Eighth build: the site-store recovery message names the file the store actually writes
@@ -174,7 +174,7 @@ Rust crate sources, K1, or any of K4–K7.
 | K3 | no code signing | accepted by the owner for an unsigned first release; SmartScreen may warn; no verified-publisher claim is made |
 | G3 | upgrade over an existing installation executed and verified (`Upgrade exit: 0`, user data preserved); silent `QuietUninstallString` (`/S /currentuser`) verified (exit 0, no wizard) | resolved on host; clean-machine Sandbox/VM remains blocked (K4) |
 | G4 | per-service relocation and packaged-GUI live service start/PING/stop | the native Redis 7.4.0 binary **is** present and was exercised headlessly (module smoke `PING`/`PONG`, and a real port collision on ports 57254/62493 producing `[REDIS_PORT_COLLISION:PORT=<port>]`); packaged-GUI service lifecycle and relocation of the other services remain NOT RUN |
-| G5 | GUI acceptance sweep on this build: Image Compression Add Image (single/multiple PNGs, compression output, unchanged originals, cancel), Feedback export to Downloads, Settings/About/Plugin Market, representative module navigation; not executed: live plugin registry install/remove, packaged-GUI Redis start/stop and collision modal | live plugin registry is not configured/published on this host; the Redis runtime **is** present and was tested headlessly, so only its packaged-GUI path is unexecuted |
+| G5 | GUI acceptance sweep on this build: Image Compression Add Image (single/multiple PNGs, compression output, unchanged originals, cancel), About GitHub Issues link (feedback form removed 2026-12-14), Settings/About/Plugin Market, representative module navigation; not executed: live plugin registry install/remove, packaged-GUI Redis start/stop and collision modal | live plugin registry is not configured/published on this host; the Redis runtime **is** present and was tested headlessly, so only its packaged-GUI path is unexecuted |
 | G6 | neither workflow has run on a runner; the protected `release` environment does not exist (`gh api` returns `total_count: 0`, `…/environments/release` → 404 on 2026-12-08) | automation is statically verified (`actionlint` v1.7.12 locally; CI pins v1.7.7 + 28 workflow tests); dispatch and environment creation both await owner authorization |
 
 ## Release decision
