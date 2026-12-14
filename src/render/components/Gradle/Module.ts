@@ -5,6 +5,7 @@ const module: AppModuleItem = {
   moduleType: 'language',
   typeFlag: 'gradle',
   label: 'Gradle',
+  icon: import('@/svg/gradle.svg?raw'),
   index: defineAsyncComponent(() => import('./Index.vue')),
   aside: defineAsyncComponent(() => import('./aside.vue')),
   asideIndex: 19

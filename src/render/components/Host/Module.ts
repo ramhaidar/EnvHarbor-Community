@@ -6,6 +6,7 @@ const module: AppModuleItem = {
   moduleType: 'site',
   typeFlag: 'hosts',
   label: () => I18nT('common.label.site'),
+  icon: import('@/svg/host.svg?raw'),
   index: defineAsyncComponent(() => import('./Index.vue')),
   aside: defineAsyncComponent(() => import('./aside.vue')),
   asideIndex: 0
