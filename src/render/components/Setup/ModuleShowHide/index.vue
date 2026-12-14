@@ -7,9 +7,9 @@
         <yb-icon
           v-if="icon"
           :svg="icon"
-          :class="{ [`p-${iconPadding}`]: iconPadding || null }"
-          width="20"
-          height="20"
+          :style="iconPadding ? { padding: `${iconPadding}px` } : undefined"
+          :width="20 + 2 * (iconPadding || 0)"
+          :height="20 + 2 * (iconPadding || 0)"
         />
         <div class="truncate">{{ title }}</div>
         <el-tooltip
