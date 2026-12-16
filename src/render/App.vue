@@ -35,6 +35,12 @@
   import { SetupStore } from '@/components/Setup/store'
   import Router from '@/router'
   import { createModuleOnboardingStartupGate } from '@/components/ModuleOnboarding/startupGate'
+  import {
+    afterFirstPaint,
+    endStartupFetchPhase,
+    runBounded,
+    STARTUP_FETCH_CONCURRENCY
+  } from '@/util/StartupFetchSchedule'
 
   ;(globalThis as any).__FLYENV_PLUGIN_ROUTER__ = Router
   ;(globalThis as any).__FLYENV_PLUGIN_APP_STORE__ = AppStore
@@ -86,7 +92,7 @@
     for (const item of platformModule.value) {
       const existingModule = brewStore.modules[item.typeFlag]
       if (existingModule) {
-        existingModule.watchShowHide()
+        existingModule.watchShowHide({ deferInitialFetch: true })
         continue
       }
       const module = reactive(new Module())
@@ -103,7 +109,7 @@
       module.stop = module.stop.bind(module)
       module.watchShowHide = module.watchShowHide.bind(module)
       brewStore.modules[module.typeFlag] = module
-      module.watchShowHide()
+      module.watchShowHide({ deferInitialFetch: true })
     }
   }
 
@@ -145,30 +151,38 @@
     ) as Array<keyof typeof AppModuleEnum>
     if (flags.length === 0) {
       appStore.versionInitiated = true
+      endStartupFetchPhase()
       for (const typeFlag in brewStore.modules) {
         const moduleKey = typeFlag as AllAppModule
         const module = brewStore.modules[moduleKey]
         module?.watchShowHide?.()
+        module?.flushDeferredInitialFetch?.()
       }
       return
     }
     const modules = Object.values(brewStore.modules)
-    const all: Promise<boolean>[] = modules
+    // Installed-version scans wait for the first paint and run with bounded
+    // concurrency so startup does not spawn one fork worker per CPU core.
+    const tasks = modules
       .filter((f) => flags.includes(f.typeFlag))
-      .map((i) => {
-        return i.fetchInstalled()
-      })
-    Promise.all(all)
+      .map((i) => () => i.fetchInstalled())
+    runBounded(tasks, {
+      concurrency: STARTUP_FETCH_CONCURRENCY,
+      beforeStart: afterFirstPaint
+    })
       .then(() => {
         appStore.versionInitiated = true
         console.log('appStore.versionInitiated true !!!')
+        endStartupFetchPhase()
         for (const typeFlag in brewStore.modules) {
           const moduleKey = typeFlag as AllAppModule
           const module = brewStore.modules[moduleKey]
           module?.watchShowHide?.()
+          module?.flushDeferredInitialFetch?.()
         }
       })
       .catch((err) => {
+        endStartupFetchPhase()
         initError.value = `${err}`
       })
       .finally(() => {

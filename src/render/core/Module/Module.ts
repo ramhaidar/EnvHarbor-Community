@@ -17,6 +17,7 @@ import {
 import { syncStaticInstalledFlags } from './syncStaticInstalledFlags'
 import { ensureDataDirectoryReady } from '@/core/DataDirectoryStartup'
 import { fs } from '@/util/NodeFn'
+import { isStartupFetchPhaseActive } from '@/util/StartupFetchSchedule'
 
 export type InstalledRefreshOptions = {
   updateCurrent?: boolean
@@ -30,6 +31,8 @@ const FETCH_INSTALLED_TIMEOUT_MS = 60_000
 
 export class Module {
   typeFlag: AllAppModule = 'dns'
+  private showHideWatcherRegistered = false
+  private deferredInitialFetchPending = false
   isService: boolean = true
   isOnlyRunOne: boolean = true
   isPlugin: boolean = false
@@ -520,7 +523,18 @@ export class Module {
     })
   }
 
-  watchShowHide() {
+  /** Fetch once after the startup scan for modules skipped during deferral. */
+  flushDeferredInitialFetch() {
+    if (!this.deferredInitialFetchPending) return
+    this.deferredInitialFetchPending = false
+    this.fetchInstalled().catch()
+  }
+
+  watchShowHide(options: { deferInitialFetch?: boolean } = {}) {
+    if (this.showHideWatcherRegistered) return
+    this.showHideWatcherRegistered = true
+    const deferInitialFetch =
+      options.deferInitialFetch ?? isStartupFetchPhaseActive()
     const appStore = AppStore()
     const phpFpmShow = computed(() => {
       return appStore.config.setup.common.showItem?.['php-fpm'] !== false
@@ -532,10 +546,18 @@ export class Module {
       return appStore.config.setup.common.showItem?.[this.typeFlag] !== false
     })
 
+    let initialShowRun = true
     watch(
       show,
       (v) => {
         console.log('watchShowHide show: ', v, this.typeFlag)
+        if (initialShowRun) {
+          initialShowRun = false
+          if (deferInitialFetch && v) {
+            this.deferredInitialFetchPending = true
+            return
+          }
+        }
         if (v) {
           this.fetchInstalled().catch()
         } else {
