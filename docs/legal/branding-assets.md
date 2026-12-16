@@ -27,6 +27,9 @@ Full palette and usage rules: `docs/branding/design-system.md`. Palette tokens: 
 | `build/icons/envharbor/installerSidebar.bmp` | NSIS sidebar graphic | BMP, 24-bit, 164×314 |
 | `build/icons/envharbor/installerHeader.bmp` | NSIS header graphic | BMP, 24-bit, 150×57 |
 | `static/envharbor/32x32@1x.png`, `32x32_active@1x.png`, `…@2x.png` | tray icons | PNG, 32 and 64 px |
+| `static/envharbor/512x512.png` | main window icon and Linux desktop launcher icon | PNG, 512 px, byte-identical to the ladder entry |
+| `public/favicon.ico` | renderer, tray, capturer and generated host-task page favicon | ICO, byte-identical to `envharbor.ico` |
+| `src/helper-go/winres/icon.ico` | Windows Go helper executable resource icon | ICO, byte-identical to `envharbor.ico` |
 | `src/render/assets/envharbor-256.png` | About page tile | PNG, 256 px |
 
 The supplied raster exports were rendered from the vectors with CairoSVG and Pillow. The repository generator `scripts/generate-envharbor-icons.ts` (sharp plus a hand-written ICO/BMP writer) regenerates the whole set from the same vectors with `yarn test:envharbor-icons`; `yarn test:envforge-icons` is kept as a compatibility alias. A regenerated ladder can differ from the supplied bytes because the rasteriser differs, which is why `scripts/community-branding-assets-test.ts` pins the invariants that must hold either way: every ICO frame is byte-identical to its PNG, the About tile is byte-identical to the 256 px ladder entry, the BMP geometry and bit depth are fixed, and the active tray raster differs from the idle one.
@@ -37,12 +40,17 @@ The supplied raster exports were rendered from the vectors with CairoSVG and Pil
 | --- | --- |
 | Windows executable and installer icon | `configs/electron-builder.win.community.ts` → `build/icons/envharbor/envharbor.ico` |
 | NSIS installer/uninstaller icon, header and welcome panel | same config, `nsis.*` |
-| Tray | `src/main/ui/TrayManager.ts` picks `static/envharbor/…` only when `isCommunityBuild()` is true |
+| Tray | `src/main/ui/TrayManager.ts` picks `static/envharbor/…` when `isCommunityBuild()` or `isCommunityEdition()` is true |
+| Main window and taskbar icon | `src/main/ui/WindowManager.ts` uses `static/envharbor/512x512.png` for the community edition |
+| Browser-window and host-task favicon | `public/favicon.ico` (links in `src/render/index.html`, `tray.html`, `capturer/capturer.html`, `src/fork/module/Host/Task.ts`) |
+| Linux auto-launch `.desktop` icon | `src/main/core/AppNodeFn.ts` selects `envharbor/512x512.png` (dev) or `helper/envharbor-512x512.png` (packaged, copied by `build/afterPack.ts`) |
+| macOS sudo prompt in development | `src/main/core/AppHelper.ts` falls back to `build/icons/envharbor/icon.icns`; packaged builds use the bundle's `Resources/icon.icns` generated from the same source |
+| Windows Go helper executable | `src/helper-go/winres/icon.ico`, embedded via `winres.json` |
 | About page | `src/render/components/About/index.vue` binds `app-icon--envharbor` when `isCommunityEdition()`; the class resolves to `src/render/assets/envharbor-256.png` |
 
 The official build keeps `build/icon.ico`, `build/icons/*` and `static/32x32@1x.png`. The community config imports the upstream production config and overrides only these keys, so an upstream build is unaffected (`scripts/community-branding-assets-test.ts` asserts both directions).
 
-The application has no splash window, so no splash asset is produced. The About panel, the tray and the installer graphics are the branded surfaces the app actually shows. Wordmarks, the repository banner and the CSS tokens under `docs/branding/assets/` are documentation and site material only; they are not shipped inside the executable.
+The application has no splash window, so no splash asset is produced. The main window, tray, favicons, Linux launcher, helper binary, installer graphics and About panel are the branded surfaces the app shows. Wordmarks, the repository banner and the CSS tokens under `docs/branding/assets/` are documentation and site material only; they are not shipped inside the executable.
 
 ## Authorship, licensing and trademark
 
