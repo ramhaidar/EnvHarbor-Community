@@ -5,6 +5,7 @@ import { arch } from 'os'
 import { isLinux, isMacOS, isWindows } from '@shared/utils'
 import { isAppHelperError, isAppHelperUnavailableError } from '@shared/WindowsHelperState'
 import { SetupNginxConfig } from './NginxConf'
+import { relocateCommunityRuntimePaths } from './CommunityPathRelocation'
 import {
   createBaseDirectories,
   type DirectoryPermissionFailureReason,
@@ -104,7 +105,7 @@ export const MakeServerDir = async (dataDirectory: string): Promise<boolean> => 
 /**
  * 设置全局路径
  */
-export const SetupGlobalPaths = (runpath: string): Promise<boolean> => {
+export const SetupGlobalPaths = async (runpath: string): Promise<boolean> => {
   global.Server.UserHome = app.getPath('home')
   // Documents is optional for startup. PowerShell integration derives profile
   // write targets and its privileged write scope from this known-folder path.
@@ -159,5 +160,19 @@ export const SetupGlobalPaths = (runpath: string): Promise<boolean> => {
   global.Server.isLinux = isLinux()
   global.Server.isWindows = isWindows()
   global.Server.DataDirectoryReady = false
-  return MakeServerDir(runpath)
+  const created = await MakeServerDir(runpath)
+  try {
+    const relocated = await relocateCommunityRuntimePaths(runpath)
+    if (relocated.rewritten.length > 0) {
+      console.log(
+        '[ServerPath] relocated community runtime paths',
+        relocated.rewritten.length,
+        'of',
+        relocated.scanned
+      )
+    }
+  } catch (error) {
+    console.warn('[ServerPath] community runtime path relocation failed', error)
+  }
+  return created
 }
