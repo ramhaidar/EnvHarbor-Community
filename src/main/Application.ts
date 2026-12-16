@@ -201,30 +201,41 @@ export default class Application extends EventEmitter {
       publish: (message) => this.publishLanguage(message),
       onError: (error) => logger.error('[Language]', error)
     })
+    startupTrace('application-constructor-end')
   }
 
   async init() {
+    startupTrace('init:start')
     const requestedLocale = getLanguage(this.configManager.getConfig('setup.lang'))
     await this.languageRepository.ready()
+    startupTrace('init:lang-ready')
     await this.languageCoordinator.initialize(requestedLocale)
+    startupTrace('init:lang-initialized')
     await this.serverDirectoryInitialization
+    startupTrace('init:serverdir-ready')
     // Plugin scans may migrate legacy install records using the saved license.
     // Publish it before scanning, rather than after invalidating those records.
     this.serverManager.updateGlobalConfig()
     this.serverManager.setProxy()
-    if (isWindows()) this.publishWindowsPrivilege(await this.windowsPrivilege.snapshot())
-    await this.pluginManager.refresh().catch((error) => {
-      // Keep the application usable; market requests report the registry error
-      // instead of advertising an empty, writable installation.
-      logger.warn('[PluginManager] unable to load installed plugins', error)
-    })
-    for (const diagnostic of this.pluginManager.getDiagnostics()) {
-      logger.warn('[PluginManager] plugin skipped at startup', diagnostic)
+    startupTrace('init:global-config')
+    // The elevation probe takes ~160 ms; the renderer requests a fresh snapshot
+    // over IPC after mount, so publishing it does not block window creation.
+    if (isWindows()) {
+      void this.windowsPrivilege
+        .snapshot()
+        .then((snapshot) => this.publishWindowsPrivilege(snapshot))
+        .catch((error) => logger.warn('[WindowsPrivilege] startup snapshot failed', error))
     }
+    startupTrace('init:privilege-snapshot')
+    // The plugin scan does not block window creation; its result reaches the
+    // renderer through the normal global-server broadcast (hot plugin sync).
+    // Smoke runs keep the awaited order so the test can act on loaded plugins.
     if (this.pluginRuntimeSmokeAdmitted()) {
+      await this.refreshPluginsAtStartup()
       await this.preparePluginRuntimeSmoke()
+    } else {
+      void this.refreshPluginsAtStartup()
     }
-    ;(global.Server as any).Plugins = this.pluginManager.getForkSnapshot()
 
     AppNodeFnManager.nativeTheme_watch()
     AppNodeFnManager.configManager = this.configManager
@@ -266,6 +277,7 @@ export default class Application extends EventEmitter {
     }
 
     console.log('Application inited !!!')
+    startupTrace('init:end')
     return this
   }
 
@@ -1181,7 +1193,10 @@ export default class Application extends EventEmitter {
     this.sendGlobalServerUpdate()
 
     win.once('ready-to-show', () => {
+      startupTrace('ready-to-show')
       this.isReady = true
+      // Startup gate: normal fork pool growth resumes once queued startup work drained.
+      this.forkManager?.openStartupGate()
       this.emit('ready')
       this.windowManager.sendCommandTo(
         win,
@@ -1215,6 +1230,21 @@ export default class Application extends EventEmitter {
       'APP-Update-Global-Server',
       this.serverManager.getGlobalServer()
     )
+  }
+
+  private async refreshPluginsAtStartup() {
+    // Plugin scans may migrate legacy install records using the saved license.
+    // Publish it before scanning, rather than after invalidating those records.
+    try {
+      await this.syncPlugins()
+    } catch (error) {
+      // Keep the application usable; market requests report the registry error
+      // instead of advertising an empty, writable installation.
+      logger.warn('[PluginManager] unable to load installed plugins', error)
+    }
+    for (const diagnostic of this.pluginManager.getDiagnostics()) {
+      logger.warn('[PluginManager] plugin skipped at startup', diagnostic)
+    }
   }
 
   private async syncPlugins() {
