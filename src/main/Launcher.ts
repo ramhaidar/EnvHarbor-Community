@@ -6,6 +6,7 @@ import Application from './Application'
 import type { CallbackFn } from '@shared/app.d'
 import { appDebugLog, isLinux, isWindows } from '@shared/utils'
 import { AppStartFlagChech } from './app'
+import { startupTrace } from './StartupTrace'
 
 export default class Launcher extends EventEmitter {
   exceptionHandler?: ExceptionHandler
@@ -80,11 +81,16 @@ export default class Launcher extends EventEmitter {
     app.on('ready', async () => {
       try {
         console.log('app on ready !!!!!!')
+        startupTrace('app-ready')
         await this.loadDebugExtension()
+        startupTrace('debug-extension-loaded')
         const application = new Application()
+        startupTrace('application-constructed')
         await application.init()
+        startupTrace('application-inited')
         global.application = application
         application.start('index')
+        startupTrace('start-called')
         application.on('ready', () => {})
         if (isWindows() || isLinux()) {
           Menu.setApplicationMenu(null)

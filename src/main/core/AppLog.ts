@@ -1,6 +1,4 @@
 import type { BrowserWindow } from 'electron'
-import { format } from 'date-fns'
-
 class AppLog {
   window!: BrowserWindow
 
@@ -12,7 +10,9 @@ class AppLog {
     if (!this.window || this.window.isDestroyed()) {
       return
     }
-    const time = format(new Date(), 'yyyy/MM/dd HH:mm:ss')
+    const d = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const time = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
     const message = `[${time}] [${flag}] : ${msg}`
     this.window.webContents.send('APP-On-Log', 'APP-On-Log', message)
   }

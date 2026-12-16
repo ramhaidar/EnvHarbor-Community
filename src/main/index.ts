@@ -15,6 +15,10 @@ import {
 } from '@shared/community-data-path'
 import { admitsPluginRuntimeSmoke } from './plugins/SmokeAdmissionPolicy'
 import { getElectronResourcePath } from './utils/AppRuntimePath'
+import { enableCompileCache } from 'node:module'
+import { startupTrace } from './StartupTrace'
+
+startupTrace('index:module-start')
 
 const executablePath = app.getPath('exe')
 const community = isCommunityBuild(executablePath, process.env, app.isPackaged)
@@ -84,7 +88,17 @@ if (smokeAdmitted) {
 }
 
 global.__static = getElectronResourcePath('static').replace(/\\/g, '\\\\')
+// Node compile cache keeps the main-process chunks' bytecode warm across launches.
+// It lives under the resolved userData root (the portable data folder for ZIP builds)
+// so no state is written outside the portable folder.
+try {
+  enableCompileCache(path.join(app.getPath('userData'), 'compile-cache'))
+} catch {
+  // Cache setup is best-effort; startup must work without it.
+}
 const { default: Launcher } = await import('./Launcher')
+startupTrace('index:launcher-imported')
 global.launcher = new Launcher()
+startupTrace('index:launcher-constructed')
 
 export default () => {}

@@ -18,6 +18,7 @@ import {
   isCommunityBuild
 } from '@shared/community-data-path'
 import { isCommunityEdition } from '@shared/build-edition'
+import { startupTrace } from '../StartupTrace'
 
 const defaultBrowserOptions: BrowserWindowConstructorOptions = {
   titleBarStyle: 'hiddenInset',
@@ -178,11 +179,13 @@ export default class WindowManager extends EventEmitter {
         AppStartErrorCallback(e).catch()
       })
     }
+    startupTrace('window:load-called')
 
     window.once('ready-to-show', () => {
       if (!hidden) {
         console.log('window.once ready-to-show !!!')
         window.show()
+        startupTrace('window:shown')
       }
     })
 

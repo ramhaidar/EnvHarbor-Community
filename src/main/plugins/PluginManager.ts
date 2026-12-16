@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { promises as fs, type Dirent } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
-import axios from 'axios'
+import type axios from 'axios'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv-provider.js'
 import { getAxiosProxy } from '../../fork/util/Axios'
 import {
@@ -210,9 +210,10 @@ function validateFetchUrl(value: string, allowLoopbackHttp: boolean) {
 
 export function createProxiedPluginFetch(
   packagedBuild = detectPackagedBuild(),
-  request: typeof axios = axios,
+  request?: typeof axios,
   allowLoopbackHttp = false
 ): typeof fetch {
+  let requestImpl = request
   return async (input, init) => {
     let url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const signal = init?.signal
@@ -222,7 +223,8 @@ export function createProxiedPluginFetch(
       const parsed = validateFetchUrl(url, !packagedBuild && allowLoopbackHttp)
       if (seen.has(parsed.href)) throw new Error('Plugin redirect loop detected')
       seen.add(parsed.href)
-      const response = await request({
+      requestImpl ??= (await import('axios')).default
+      const response = await requestImpl({
         method: 'get', url: parsed.href, proxy: getAxiosProxy(), responseType: 'stream',
         validateStatus: () => true, maxRedirects: 0, signal: signal ?? undefined
       })
@@ -295,7 +297,7 @@ export class PluginManager {
     this.allowLoopbackSmokeTransport = !this.packagedBuild && options.allowLoopbackSmokeTransport === true
     this.smokeFixtureRegistryUrl = smokeAdmitted && this.allowLoopbackSmokeTransport ? options.smokeFixtureRegistryUrl : undefined
     this.disableOfficialCatalogForSmoke = smokeAdmitted && this.allowLoopbackSmokeTransport && options.disableOfficialCatalogForSmoke === true
-    this.fetchImpl = options.fetchImpl ?? createProxiedPluginFetch(this.packagedBuild, axios, this.allowLoopbackSmokeTransport)
+    this.fetchImpl = options.fetchImpl ?? createProxiedPluginFetch(this.packagedBuild, undefined, this.allowLoopbackSmokeTransport)
     this.stopPluginServices = options.stopPluginServices
     this.recoverPluginRuntime = options.recoverPluginRuntime
     this.licenseCheck = options.licenseCheck ?? (() => verifyLicenseCode(global.Server.Licenses))
