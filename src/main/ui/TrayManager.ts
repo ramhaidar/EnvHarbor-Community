@@ -6,6 +6,7 @@ import {
   OFFICIAL_PRODUCT_NAME,
   isCommunityBuild
 } from '@shared/community-data-path'
+import { isCommunityEdition } from '@shared/build-edition'
 import NativeImage = Electron.NativeImage
 import Rectangle = Electron.Rectangle
 import { isWindows } from '@shared/utils'
@@ -52,9 +53,9 @@ export default class TrayManager extends EventEmitter {
     // The 32x32@1x/@2x pair is the shipped asset name; the previous unprefixed
     // '32x32.png' never existed, so the tray image was empty. Community builds use
     // their own mark, official builds keep the upstream one.
-    const trayIconDir = isCommunityBuild(app.getPath('exe'), process.env, app.isPackaged)
-      ? join(global.__static, 'envharbor')
-      : global.__static
+    const community =
+      isCommunityBuild(app.getPath('exe'), process.env, app.isPackaged) || isCommunityEdition()
+    const trayIconDir = community ? join(global.__static, 'envharbor') : global.__static
     this.normalIcon = nativeImage.createFromPath(join(trayIconDir, '32x32@1x.png'))
     this.activeIcon = nativeImage.createFromPath(join(trayIconDir, '32x32_active@1x.png'))
     const size = isWindows() ? 9 : 10
@@ -65,11 +66,7 @@ export default class TrayManager extends EventEmitter {
       .createFromPath(join(__static, 'run.png'))
       .resize({ width: size, height: size })
     this.tray = new Tray(this.normalIcon)
-    this.tray.setToolTip(
-      isCommunityBuild(app.getPath('exe'), process.env, app.isPackaged)
-        ? COMMUNITY_PRODUCT_NAME
-        : OFFICIAL_PRODUCT_NAME
-    )
+    this.tray.setToolTip(community ? COMMUNITY_PRODUCT_NAME : OFFICIAL_PRODUCT_NAME)
     this.onBlur = this.onBlur.bind(this)
   }
 

@@ -28,6 +28,7 @@ import EnvSync from '@shared/EnvSync'
 import { mergeProcessOptions } from '@shared/process-options'
 import { LazyRuntime } from './lazy/LazyRuntime'
 import { getWindowsHelperBinaryPath } from '@shared/AppHelperCheck'
+import { isCommunityEdition } from '@shared/build-edition'
 import {
   invokeDialogWithReply,
   resolveDialogOwner,
@@ -348,12 +349,13 @@ export class AppNodeFn {
 
   private async linuxAutoLaunch(autoLaunch: boolean) {
     if (autoLaunch) {
+      const community = isCommunityEdition()
       let icon = ''
       if (is.production()) {
         const binDir = PathResolve(global.Server.Static!, '../../../../')
-        icon = join(binDir, 'helper/512x512.png')
+        icon = join(binDir, community ? 'helper/envharbor-512x512.png' : 'helper/512x512.png')
       } else {
-        icon = join(global.Server.Static!, '512x512.png')
+        icon = join(global.Server.Static!, community ? 'envharbor/512x512.png' : '512x512.png')
       }
 
       // 按 freedesktop desktop entry 规范，Exec 字段中含空格的路径需用双引号包裹，

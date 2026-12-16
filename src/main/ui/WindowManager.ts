@@ -17,6 +17,7 @@ import {
   OFFICIAL_PRODUCT_NAME,
   isCommunityBuild
 } from '@shared/community-data-path'
+import { isCommunityEdition } from '@shared/build-edition'
 
 const defaultBrowserOptions: BrowserWindowConstructorOptions = {
   titleBarStyle: 'hiddenInset',
@@ -138,13 +139,16 @@ export default class WindowManager extends EventEmitter {
       global.Server.Static!,
       'preload/preload.js'
     )
-    const community = isCommunityBuild(app.getPath('exe'), process.env, app.isPackaged)
+    const community =
+      isCommunityBuild(app.getPath('exe'), process.env, app.isPackaged) || isCommunityEdition()
     const appTitle = community ? COMMUNITY_PRODUCT_NAME : OFFICIAL_PRODUCT_NAME
     window = new BrowserWindow({
       ...defaultBrowserOptions,
       ...pageOptions.attrs,
       title: appTitle,
-      icon: nativeImage.createFromPath(join(global.__static, '512x512.png'))
+      icon: nativeImage.createFromPath(
+        join(global.__static, community ? 'envharbor/512x512.png' : '512x512.png')
+      )
     })
     if (community) {
       window.setTitle(appTitle)

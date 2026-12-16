@@ -55,6 +55,10 @@ export default async function after(pack: PackContext) {
     shFile = join(pack.appOutDir, 'resources/helper/512x512.png')
     tmplFile = resolve(pack.appOutDir, '../../static/512x512.png')
     await copyFile(tmplFile, shFile)
+
+    shFile = join(pack.appOutDir, 'resources/helper/envharbor-512x512.png')
+    tmplFile = resolve(pack.appOutDir, '../../static/envharbor/512x512.png')
+    await copyFile(tmplFile, shFile)
     console.log('afterPack handle end !!!!!!')
     return
   }

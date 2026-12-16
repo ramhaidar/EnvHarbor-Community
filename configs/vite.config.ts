@@ -50,6 +50,7 @@ const config: UserConfig = {
     }
   },
   root: renderPath,
+  publicDir: path.resolve(__dirname, '../public'),
   resolve: {
     alias: {
       '@': renderPath,

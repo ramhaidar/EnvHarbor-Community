@@ -23,6 +23,7 @@ import {
 import { runWindowsHelperInstaller } from './WindowsHelperInstaller'
 import { SudoCancelledError, WindowsSudoError } from '@shared/SudoError'
 import { userInfo } from 'node:os'
+import { isCommunityEdition } from '@shared/build-edition'
 import { existsSync, readFile } from '@shared/fs-extra'
 import type { CallbackFn } from '@shared/app'
 import { statSync, realpathSync } from 'node:fs'
@@ -370,7 +371,12 @@ export class AppHelper {
         }),
         icns: production
           ? join(appRoot, 'icon.icns')
-          : PathResolve(global.Server.Static!, '../../../build/Icon.icns')
+          : PathResolve(
+              global.Server.Static!,
+              isCommunityEdition()
+                ? '../../../build/icons/envharbor/icon.icns'
+                : '../../../build/Icon.icns'
+            )
       }
     }
     throw new Error('Unsupported helper installer platform')
