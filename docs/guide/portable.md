@@ -1,18 +1,20 @@
 # Portable Build
 
-`EnvHarbor-Community-Portable-<version>.exe` is a single executable. Everything it
-creates stays in a folder beside the executable. The portable ZIP
-(`EnvHarbor-Community-<version>-win64-portable.zip`) behaves the same way: extract it
+`EnvHarbor-Community-<version>-win64-portable.zip` is the portable distribution: extract it
 anywhere and run `EnvHarbor.exe`; the `EnvHarbor-Community-Portable.json` marker beside
 the executable selects `EnvHarbor-Community-Data\` beside it as the single data root,
 with no environment variable needed. A read-only extraction folder fails startup
 clearly instead of falling back to installed data.
 
+The single-file `EnvHarbor-Community-Portable-<version>.exe` launcher is retired. Its NSIS stub
+re-extracted the whole application into `%TEMP%` on every launch, which delayed the main
+window by about 5.5 s. The community Windows build now produces the installer and this ZIP.
+
 ## How it behaves
 
 | Property | Behaviour |
 | --- | --- |
-| Data root | `EnvHarbor-Community-Data\` beside the portable exe (`PORTABLE_EXECUTABLE_DIR`) |
+| Data root | `EnvHarbor-Community-Data\` beside `EnvHarbor.exe` |
 | Writes to `%APPDATA%` | none for application data; the Electron userData directory also moves beside the exe |
 | Installation required | none |
 | Elevation at startup | none |
@@ -59,8 +61,8 @@ hosts entry is written as a separate managed block that leaves other entries alo
 ## Verifying a download
 
 ```powershell
-Get-FileHash .\EnvHarbor-Community-Portable-4.21.1.exe -Algorithm SHA256
+Get-FileHash .\EnvHarbor-Community-4.21.1-win64-portable.zip -Algorithm SHA256
 ```
 
-The portable exe is unsigned, like the installer. A matching checksum tells you the
+The portable ZIP is unsigned, like the installer. A matching checksum tells you the
 file is the build that was published; it is not a publisher signature.

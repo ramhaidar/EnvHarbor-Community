@@ -13,7 +13,7 @@ reading 150 filenames. Every command below is a `package.json` script; run it wi
 | `electron:install` | Downloads the Electron runtime binary into `node_modules/electron/dist`; Electron 42 removed the postinstall download, so run it after `deps:install` |
 | `build:win:community` | Packaging build entrypoint (`scripts/run-community-build.mjs`) |
 | `build:win:community:release` | Full release build with artifact validation (`scripts/run-community-release.mjs`) |
-| `build:win:community:nsis`, `build:win:community:portable` | Single-target builds |
+| `build:win:community:nsis` | Single-target build (installer); the extractable ZIP is assembled from it |
 | `assemble:community-zip` | Assembles the Windows ZIP distribution |
 | `validate:release-artifacts` | Validates a produced artifact set |
 

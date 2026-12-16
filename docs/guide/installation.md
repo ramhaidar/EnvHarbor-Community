@@ -5,7 +5,7 @@
 | File | What it is |
 | --- | --- |
 | `EnvHarbor-Community-Setup-<version>.exe` | NSIS installer (choose the install directory) |
-| `EnvHarbor-Community-Portable-<version>.exe` | single-file portable executable |
+| `EnvHarbor-Community-<version>-win64-portable.zip` | extractable portable distribution; run `EnvHarbor.exe` inside |
 | `SHA256SUMS.txt` | checksums published with each release |
 
 Verify a download before running it:
