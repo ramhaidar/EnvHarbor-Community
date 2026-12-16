@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { resolve, join } from 'node:path'
 import { existsSync } from 'node:fs'
 import { isMacOS, isWindows } from '@shared/utils'
-import { isCommunityBuild, resolveRuntimeRoot } from '@shared/community-data-path'
+import { isCommunityBuild, resolveRuntimeRoot, resolveUnpackedCommunityExecutableDir } from '@shared/community-data-path'
 import { admitsPluginRuntimeSmoke } from '../plugins/SmokeAdmissionPolicy'
 import is from 'electron-is'
 
@@ -81,9 +81,18 @@ export const DetermineRunPath = (): string => {
     return resolveRuntimeRoot({ baseDir, community, packaged: app.isPackaged })
   }
   if (is.dev()) return getWindowsRunPath(community)
-  const baseDir = process.env.PORTABLE_EXECUTABLE_DIR ?? resolve(app.getPath('exe'), '../..')
+  const exePath = app.getPath('exe')
+  // An unpacked build tree (no NSIS uninstaller) owns its data inside its own folder.
+  // Installed builds and non-Windows platforms keep the previous layout.
+  const unpackedDir = resolveUnpackedCommunityExecutableDir({
+    executablePath: exePath,
+    community,
+    packaged: app.isPackaged,
+    platform: process.platform
+  })
+  const baseDir = process.env.PORTABLE_EXECUTABLE_DIR ?? unpackedDir ?? resolve(exePath, '../..')
   if (community || process.env.FLYENV_DATA_ROOT) {
-    return resolveRuntimeRoot({ baseDir, community, packaged: app.isPackaged, executablePath: app.getPath('exe') })
+    return resolveRuntimeRoot({ baseDir, community, packaged: app.isPackaged, executablePath: exePath })
   }
   let runpath = ''
 

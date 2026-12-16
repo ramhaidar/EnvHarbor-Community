@@ -211,6 +211,30 @@ test('an installed copy without a marker keeps the legacy runtime root', async (
   )
 })
 
+test('a markerless unpacked community tree owns its data, an NSIS install does not', async (t) => {
+  if (process.platform !== 'win32') return t.skip('unpacked community trees are Windows-only')
+  const mod = await import('../src/shared/community-data-path')
+  const unpacked = makeExeDir('unpacked tree ')
+  assert.equal(
+    mod.resolveUnpackedCommunityExecutableDir({ executablePath: unpacked.exePath, community: true, packaged: true, platform: 'win32' }),
+    unpacked.dir
+  )
+  assert.equal(
+    mod.resolveUnpackedCommunityExecutableDir({ executablePath: unpacked.exePath, community: true, packaged: true, platform: 'darwin' }),
+    undefined
+  )
+  writeFileSync(join(unpacked.dir, 'Uninstall EnvHarbor.exe'), 'stub uninstaller')
+  assert.equal(
+    mod.resolveUnpackedCommunityExecutableDir({ executablePath: unpacked.exePath, community: true, packaged: true, platform: 'win32' }),
+    undefined
+  )
+  const marker = makeExeDir('marker tree ', mod.renderZipPortableMarker())
+  assert.equal(
+    mod.resolveUnpackedCommunityExecutableDir({ executablePath: marker.exePath, community: true, packaged: true, platform: 'win32' }),
+    undefined
+  )
+})
+
 test('a conflicting PORTABLE_EXECUTABLE_DIR is rejected rather than silently sharing data', async (t) => {
   if (process.platform !== 'win32') return t.skip('ZIP portable mode is Windows-only')
   const mod = await import('../src/shared/community-data-path')

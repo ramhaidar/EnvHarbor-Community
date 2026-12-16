@@ -9,6 +9,7 @@ import {
   isCommunityBuild,
   resolveEffectiveUserDataPath,
   resolveRuntimeDataRoot,
+  resolveUnpackedCommunityExecutableDir,
   resolveZipPortableExecutableDir,
   validateSmokeFixtureLayout
 } from '@shared/community-data-path'
@@ -43,10 +44,19 @@ if (smokeAdmitted) {
     if (zipPortableDir) {
       assertPortableDataDirectoryWritable(resolveRuntimeDataRoot(zipPortableDir, true))
     }
+    const unpackedDir = resolveUnpackedCommunityExecutableDir({
+      executablePath,
+      community: true,
+      packaged: app.isPackaged,
+      platform: process.platform
+    })
+    if (unpackedDir) {
+      assertPortableDataDirectoryWritable(resolveRuntimeDataRoot(unpackedDir, true))
+    }
     const communityUserData = resolveEffectiveUserDataPath({
       appDataRoot: app.getPath('appData'),
       community: true,
-      portableExecutableDir: zipPortableDir ?? portableDir,
+      portableExecutableDir: zipPortableDir ?? portableDir ?? unpackedDir,
       executablePath,
       packaged: app.isPackaged,
       platform: process.platform

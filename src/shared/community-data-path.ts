@@ -142,6 +142,26 @@ export interface ZipPortableExecutableDirOptions {
 }
 
 /**
+ * Resolves the directory of a markerless unpacked Windows community build tree
+ * (no NSIS uninstaller beside EnvHarbor.exe). Such a tree owns its data inside
+ * its own folder; installed builds keep the runtime root beside the install
+ * directory. Marker-based ZIP builds and non-Windows builds return undefined.
+ */
+export function resolveUnpackedCommunityExecutableDir(
+  options: ZipPortableExecutableDirOptions
+): string | undefined {
+  if (!options.community || options.packaged !== true) return undefined
+  if ((options.platform ?? process.platform) !== 'win32') return undefined
+  if (!options.executablePath || basename(options.executablePath).toLowerCase() !== 'envharbor.exe') {
+    return undefined
+  }
+  const exeDir = dirname(options.executablePath)
+  if (existsSync(join(exeDir, ZIP_PORTABLE_MARKER_FILE))) return undefined
+  if (existsSync(join(exeDir, 'Uninstall EnvHarbor.exe'))) return undefined
+  return win32.resolve(exeDir)
+}
+
+/**
  * Resolves the directory beside the real executable when the exact ZIP portable marker is
  * present. Returns undefined for installed, unpackaged, non-Windows, official and markerless
  * builds. A present-but-invalid marker, or a conflicting PORTABLE_EXECUTABLE_DIR, throws
