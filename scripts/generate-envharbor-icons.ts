@@ -25,6 +25,10 @@ const STATIC_OUT = resolve('static/envharbor')
 const OUT_DIR = resolve('build/icons/envharbor')
 const ABOUT_OUT = resolve('src/render/assets')
 const ABOUT_FILE = 'envharbor-256.png'
+const PUBLIC_OUT = resolve('public')
+const FAVICON_FILE = 'favicon.ico'
+const WINRES_OUT = resolve('src/helper-go/winres')
+const WINRES_ICON_FILE = 'icon.ico'
 const ABOUT_SIZE = 256
 const PNG_SIZES = [16, 24, 32, 48, 64, 128, 256, 512]
 const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256]
@@ -104,6 +108,13 @@ async function main(): Promise<void> {
   writeFileSync(resolve(ABOUT_OUT, ABOUT_FILE), about)
   console.log(`about ${ABOUT_FILE} ${about.byteLength} bytes`)
 
+  const windowIcon = ladder.get(512)
+  if (!windowIcon) {
+    throw new Error('missing 512px render for static/envharbor/512x512.png')
+  }
+  writeFileSync(resolve(STATIC_OUT, '512x512.png'), windowIcon)
+  console.log(`window ${windowIcon.byteLength} bytes`)
+
   const frames: Frame[] = []
   for (const size of ICO_SIZES) {
     frames.push({ size, png: ladder.get(size) ?? (await render(size)) })
@@ -111,6 +122,13 @@ async function main(): Promise<void> {
   const ico = buildIco(frames)
   writeFileSync(resolve(OUT_DIR, 'envharbor.ico'), ico)
   console.log(`ico ${frames.length} frames ${ico.byteLength} bytes`)
+
+  mkdirSync(PUBLIC_OUT, { recursive: true })
+  writeFileSync(resolve(PUBLIC_OUT, FAVICON_FILE), ico)
+  console.log(`favicon ${FAVICON_FILE} ${ico.byteLength} bytes`)
+
+  writeFileSync(resolve(WINRES_OUT, WINRES_ICON_FILE), ico)
+  console.log(`helper ${WINRES_ICON_FILE} ${ico.byteLength} bytes`)
 }
 
 async function renderScaled(source: string, size: number): Promise<Buffer> {
