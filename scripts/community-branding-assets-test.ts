@@ -142,6 +142,51 @@ test('runtime surfaces reference assets that exist', () => {
   assert.doesNotMatch(style, /envforge/i)
 })
 
+test('all app icon surfaces resolve EnvHarbor assets', () => {
+  assert.ok(
+    readFileSync(resolve('static/envharbor/512x512.png')).equals(
+      readFileSync(resolve(ICON_DIR, '512x512.png'))
+    ),
+    'the window icon must equal the 512 px EnvHarbor ladder entry'
+  )
+  assert.ok(
+    readFileSync(resolve('public/favicon.ico')).equals(
+      readFileSync(resolve(ICON_DIR, 'envharbor.ico'))
+    ),
+    'the renderer favicon must equal the EnvHarbor ICO'
+  )
+  assert.ok(
+    readFileSync(resolve('src/helper-go/winres/icon.ico')).equals(
+      readFileSync(resolve(ICON_DIR, 'envharbor.ico'))
+    ),
+    'the Windows helper icon must equal the EnvHarbor ICO'
+  )
+
+  const windowManager = readFileSync(resolve('src/main/ui/WindowManager.ts'), 'utf8')
+  assert.match(windowManager, /community \? 'envharbor\/512x512\.png' : '512x512\.png'/)
+  assert.match(windowManager, /isCommunityEdition\(\)/)
+
+  const nodeFn = readFileSync(resolve('src/main/core/AppNodeFn.ts'), 'utf8')
+  assert.match(nodeFn, /community \? 'helper\/envharbor-512x512\.png' : 'helper\/512x512\.png'/)
+  assert.match(nodeFn, /community \? 'envharbor\/512x512\.png' : '512x512\.png'/)
+
+  const afterPack = readFileSync(resolve('build/afterPack.ts'), 'utf8')
+  assert.match(afterPack, /resources\/helper\/envharbor-512x512\.png/)
+  assert.match(afterPack, /static\/envharbor\/512x512\.png/)
+
+  const appHelper = readFileSync(resolve('src/main/core/AppHelper.ts'), 'utf8')
+  assert.match(appHelper, /build\/icons\/envharbor\/icon\.icns/)
+
+  const viteConfig = readFileSync(resolve('configs/vite.config.ts'), 'utf8')
+  assert.match(viteConfig, /publicDir: path\.resolve\(__dirname, '\.\.\/public'\)/)
+
+  const generator = readFileSync(resolve('scripts/generate-envharbor-icons.ts'), 'utf8')
+  assert.match(generator, /resolve\('public'\)/)
+  assert.match(generator, /'favicon\.ico'/)
+  assert.match(generator, /resolve\('src\/helper-go\/winres'\)/)
+  assert.match(generator, /static\/envharbor\/512x512\.png/)
+})
+
 test('the About tile is byte-identical to the 256 px ladder entry', () => {
   const ladder = readFileSync(resolve(ICON_DIR, '256x256.png'))
   const about = readFileSync(resolve('src/render/assets/envharbor-256.png'))
