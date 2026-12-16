@@ -41,6 +41,7 @@ src/helper-go/rsrc_windows_386.syso
 package.ps1
 /FlyEnv-*.zip
 /EnvHarbor-*.zip
+*.log
 
 # Local install state. Currently tracked by history; remove it from the index in a reviewed commit
 # before relying on this rule.
