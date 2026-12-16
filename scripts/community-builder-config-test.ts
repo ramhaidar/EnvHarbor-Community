@@ -11,11 +11,8 @@ test('community Windows build config uses a distinct app identity', async () => 
   assert.equal(communityConfig.directories?.output, 'release-community')
   assert.equal(communityConfig.nsis?.artifactName, 'EnvHarbor-Community-Setup-${version}.${ext}')
   assert.equal(communityConfig.nsis?.include, 'build/installer.community.nsh')
-  assert.equal(communityConfig.portable?.artifactName, 'EnvHarbor-Community-Portable-${version}.${ext}')
-  assert.deepEqual(communityConfig.win?.target, [
-    { target: 'nsis', arch: ['x64'] },
-    { target: 'portable', arch: ['x64'] }
-  ])
+  assert.equal(communityConfig.portable, undefined, 'the single-file portable target is retired')
+  assert.deepEqual(communityConfig.win?.target, [{ target: 'nsis', arch: ['x64'] }])
   assert.deepEqual(communityConfig.publish, [])
 })
 
@@ -30,13 +27,16 @@ test('Windows community build entrypoint never selects official product identity
   assert.notEqual(communityConfig.appId, 'phpstudy.xpfme.com')
 })
 
-test('Windows community build target selector supports nsis, portable, and combined targets', async () => {
+test('Windows community build target selector builds only the installer target', async () => {
   const { resolveCommunityWinTargets } = await import('./app-builder-win-community')
-  assert.deepEqual(resolveCommunityWinTargets([], {}), ['nsis', 'portable'])
+  assert.deepEqual(resolveCommunityWinTargets([], {}), ['nsis'])
   assert.deepEqual(resolveCommunityWinTargets(['--target=nsis'], {}), ['nsis'])
-  assert.deepEqual(resolveCommunityWinTargets(['--target=portable'], {}), ['portable'])
-  assert.deepEqual(resolveCommunityWinTargets(['--target=all'], {}), ['nsis', 'portable'])
-  assert.deepEqual(resolveCommunityWinTargets([], { ENVFORGE_WIN_TARGET: 'portable' }), ['portable'])
+  assert.deepEqual(resolveCommunityWinTargets(['--target=all'], {}), ['nsis'])
+  assert.deepEqual(resolveCommunityWinTargets([], { ENVFORGE_WIN_TARGET: 'nsis' }), ['nsis'])
+  assert.throws(
+    () => resolveCommunityWinTargets(['--target=portable'], {}),
+    /single-file Windows portable target is retired/
+  )
   assert.throws(() => resolveCommunityWinTargets(['--target=dmg'], {}), /Unsupported Windows community target/)
 })
 

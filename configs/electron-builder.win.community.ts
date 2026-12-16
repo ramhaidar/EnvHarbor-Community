@@ -29,13 +29,12 @@ const config: Configuration = {
     icon: 'build/icons/envharbor/envharbor.ico',
     // Community builds are distributed unsigned until a separate signing policy exists.
     signExecutable: false,
+    // The single-file portable target is retired: its NSIS stub re-extracts the
+    // whole application on every launch (~5.5 s). The extractable ZIP assembled
+    // from the installer payload is the portable distribution.
     target: [
       {
         target: 'nsis',
-        arch: ['x64']
-      },
-      {
-        target: 'portable',
         arch: ['x64']
       }
     ]
@@ -50,13 +49,8 @@ const config: Configuration = {
     installerSidebar: 'build/icons/envharbor/installerSidebar.bmp',
     installerHeader: 'build/icons/envharbor/installerHeader.bmp'
   },
-  portable: {
-    ...productionConfig.portable,
-    artifactName: 'EnvHarbor-Community-Portable-${version}.${ext}',
-    unpackDirName: 'EnvHarbor-Community-Portable-${version}'
-  },
   // Notices travel with the application, not only with the release page: the installed
-  // and portable builds must carry the same material the attachments carry.
+  // build must carry the same material the attachments carry.
   extraResources: [
     { from: 'LICENSE', to: 'legal/LICENSE' },
     { from: 'THIRD_PARTY_NOTICES.md', to: 'legal/THIRD_PARTY_NOTICES.md' },
@@ -68,7 +62,7 @@ const config: Configuration = {
   // electron-builder still emits resources/app-update.yml for the inherited publish
   // provider. A community build must not carry any update endpoint at all, so the
   // file is removed after the app directory is packed and before the targets are
-  // built into the installer and portable exe.
+  // built into the installer.
   afterPack: async (context) => {
     const file = join(context.appOutDir, 'resources', 'app-update.yml')
     if (existsSync(file)) {
@@ -77,5 +71,9 @@ const config: Configuration = {
     }
   }
 }
+
+// The inherited production config still declares the upstream FlyEnv portable
+// block; community builds never request that target, so drop it entirely.
+delete config.portable
 
 export default config

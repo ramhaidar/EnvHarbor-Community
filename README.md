@@ -132,9 +132,8 @@ yarn dev
 Build the Windows community binaries:
 
 ```bash
-yarn build:win:community            # NSIS installer + portable executable
+yarn build:win:community            # NSIS installer (portable distribution is the ZIP assembled from win-unpacked)
 yarn build:win:community:nsis       # installer only
-yarn build:win:community:portable   # portable only
 ```
 
 Artifacts land in `release-community/`, which is gitignored. The build regenerates the Go helper (`go-winres`, `build-win.ps1`), checks helper version sync, then packs with `configs/electron-builder.win.community.ts`. The Go build cache is `node_modules/.cache/flyenv-go-build`.
@@ -192,10 +191,10 @@ Focused runs should target the suite covering the change. `yarn test:helper` req
 
 ## Deployment
 
-There is no server deployment. Distribution means the two Windows artifacts:
+There is no server deployment. Distribution means the Windows artifacts:
 
 - `EnvHarbor-Community-Setup-<version>.exe` — NSIS installer
-- `EnvHarbor-Community-Portable-<version>.exe` — single-file portable executable
+- `EnvHarbor-Community-<version>-win64-portable.zip` — extractable portable distribution
 - `SHA256SUMS.txt` — checksums written by `validate:release-artifacts`
 
 Artifacts are unsigned. Publication is gated by the manual `Community Release` workflow (`validate`, `dry-run`, `publish` modes) and by owner gates that are currently false; see `docs/release/release-gates.md` and `docs/release/final-verdict.md`. No release has been published from this repository.

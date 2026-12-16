@@ -24,13 +24,16 @@ async function packMain() {
   await esbuild(esbuildConfig.distFork)
 }
 
-export function resolveCommunityWinTargets(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Array<'nsis' | 'portable'> {
+export function resolveCommunityWinTargets(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Array<'nsis'> {
   const arg = argv.find((item) => item.startsWith('--target='))?.slice('--target='.length)
-  const raw = (arg ?? env.ENVFORGE_WIN_TARGET ?? 'all').trim().toLowerCase()
-  if (raw === 'nsis') return ['nsis']
-  if (raw === 'portable') return ['portable']
-  if (raw === 'all' || raw === 'nsis,portable' || raw === 'portable,nsis') return ['nsis', 'portable']
-  throw new Error(`Unsupported Windows community target "${raw}". Expected nsis, portable, or all.`)
+  const raw = (arg ?? env.ENVFORGE_WIN_TARGET ?? 'nsis').trim().toLowerCase()
+  if (raw === 'nsis' || raw === 'all') return ['nsis']
+  if (raw === 'portable' || raw.includes('portable')) {
+    throw new Error(
+      'The single-file Windows portable target is retired; the extractable ZIP assembled from the installer payload is the portable distribution.'
+    )
+  }
+  throw new Error(`Unsupported Windows community target "${raw}". Expected nsis.`)
 }
 
 async function main() {
