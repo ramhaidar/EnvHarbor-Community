@@ -103,8 +103,7 @@ test('community builder config uses the EnvHarbor identity and the official buil
     'build/icons/envharbor/envharbor.ico',
     'build/icons/envharbor/installerSidebar.bmp',
     'build/icons/envharbor/installerHeader.bmp',
-    'EnvHarbor-Community-Setup-${version}.${ext}',
-    'EnvHarbor-Community-Portable-${version}.${ext}'
+    'EnvHarbor-Community-Setup-${version}.${ext}'
   ]) {
     assert.ok(community.includes(value), `community builder config must contain ${value}`)
   }

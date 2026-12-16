@@ -45,7 +45,6 @@ test.after(() => rmSync(workDir, { recursive: true, force: true }))
 const makeTree = () => {
   const dir = mkdtempSync(join(workDir, 'tree-'))
   writeFileSync(join(dir, expected.setup), 'setup-body')
-  writeFileSync(join(dir, expected.portable), 'portable-body')
   const resources = join(dir, 'win-unpacked', 'resources')
   mkdirSync(join(resources, 'legal'), { recursive: true })
   for (const name of ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'license-inventory.md']) {
@@ -115,22 +114,23 @@ const addNativeSource = async (dir: string): Promise<NativeComponent[]> => {
 
 test('the expected names are derived from the version, not hard-coded', () => {
   assert.equal(expected.setup, 'EnvHarbor-Community-Setup-4.21.1.exe')
-  assert.equal(expected.portable, 'EnvHarbor-Community-Portable-4.21.1.exe')
   assert.equal(expectedArtifacts('5.0.0').setup, 'EnvHarbor-Community-Setup-5.0.0.exe')
 })
 
-test('both expected executables pass', () => {
-  assert.deepEqual(
-    validateArtifactNames([expected.setup, expected.portable, 'SHA256SUMS.txt'], version),
-    []
-  )
+test('the expected installer passes', () => {
+  assert.deepEqual(validateArtifactNames([expected.setup, 'SHA256SUMS.txt'], version), [])
 })
 
-test('a missing portable or a stray executable fails', () => {
-  assert.match(validateArtifactNames([expected.setup], version).join(' '), /missing portable/)
-  assert.match(validateArtifactNames([expected.portable], version).join(' '), /missing installer/)
+test('a missing installer, a retired portable executable or a stray executable fails', () => {
+  assert.match(validateArtifactNames(['SHA256SUMS.txt'], version).join(' '), /missing installer/)
+  assert.match(
+    validateArtifactNames([expected.setup, 'EnvHarbor-Community-Portable-4.21.1.exe'], version).join(
+      ' '
+    ),
+    /unexpected executables.*EnvHarbor-Community-Portable-4\.21\.1\.exe/
+  )
   const stray = validateArtifactNames(
-    [expected.setup, expected.portable, 'FlyEnv-Setup-4.21.1.exe'],
+    [expected.setup, 'FlyEnv-Setup-4.21.1.exe'],
     version
   )
   assert.match(stray.join(' '), /unexpected executables.*FlyEnv-Setup/)
@@ -138,7 +138,7 @@ test('a missing portable or a stray executable fails', () => {
 
 test('a differently named version fails', () => {
   const problems = validateArtifactNames(
-    ['EnvHarbor-Community-Setup-4.20.0.exe', expected.portable],
+    ['EnvHarbor-Community-Setup-4.20.0.exe', 'EnvHarbor-Community-Portable-4.21.1.exe'],
     version
   )
   assert.match(problems.join(' '), /missing installer/)
@@ -203,10 +203,10 @@ test('a release directory carrying an update descriptor fails end to end', () =>
   assert.match(problems.join(' '), /auto-update feed must not ship/)
 })
 
-test('checksums cover exactly the two executables and verify', () => {
+test('checksums cover exactly the listed artifacts and verify', () => {
   const { dir } = makeTree()
-  const body = writeChecksums(dir, [expected.setup, expected.portable])
-  assert.match(body, /EnvHarbor-Community-Portable-4\.21\.1\.exe/)
+  const body = writeChecksums(dir, [expected.setup, expected.libvipsSource])
+  assert.match(body, /EnvHarbor-Community-libvips-8\.18\.7-source\.tar\.gz/)
   assert.match(body, /EnvHarbor-Community-Setup-4\.21\.1\.exe/)
 
   const written = readFileSync(join(dir, 'SHA256SUMS.txt'), 'utf8')
@@ -232,9 +232,9 @@ test('a complete tree passes the whole validator and gets checksums', async () =
 
 test('an incomplete tree fails the whole validator and writes no checksums', () => {
   const { dir } = makeTree()
-  rmSync(join(dir, expected.portable))
+  rmSync(join(dir, expected.setup))
   const { problems } = validateReleaseDirectory(dir, version, { checkMetadata: false })
-  assert.match(problems.join(' '), /missing portable/)
+  assert.match(problems.join(' '), /missing installer/)
   assert.throws(() => readFileSync(join(dir, 'SHA256SUMS.txt'), 'utf8'))
 })
 

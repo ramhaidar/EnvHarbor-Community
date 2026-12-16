@@ -220,10 +220,7 @@ export const provenanceProblems = (from: string, version?: string): string[] => 
   }
   if (version !== undefined) {
     const named = new Set(parsed.entries.map((entry) => entry.name.toLowerCase()))
-    for (const required of [
-      `EnvHarbor-Community-Setup-${version}.exe`,
-      `EnvHarbor-Community-Portable-${version}.exe`
-    ]) {
+    for (const required of [`EnvHarbor-Community-Setup-${version}.exe`]) {
       if (!named.has(required.toLowerCase())) {
         problems.push(`manifest does not name this version's ${required}`)
       }

@@ -456,7 +456,7 @@ test("provenance requires this version's own executables", () => {
     missing.some((p) => p.includes('EnvHarbor-Community-Setup-4.22.0.exe')),
     missing.join(' | ')
   )
-  assert.ok(missing.some((p) => p.includes('EnvHarbor-Community-Portable-4.22.0.exe')))
+  assert.ok(!missing.some((p) => p.includes('EnvHarbor-Community-Portable-4.22.0.exe')))
 })
 
 test('payload identity is unverified without evidence and verified with a matching manifest', () => {

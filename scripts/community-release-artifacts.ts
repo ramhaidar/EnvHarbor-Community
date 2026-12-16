@@ -5,7 +5,7 @@
  *   yarn validate:release-artifacts
  *
  * It asserts the properties a release depends on and nothing else:
- *  - exactly the expected installer and portable executable, named from package.json;
+ *  - exactly the expected installer, named from package.json, and no other executable;
  *  - publisher metadata identifies EnvHarbor Community (Windows only);
  *  - the required notice files are inside the packaged application, not only in the repo;
  *  - no upstream/FlyEnv update configuration was carried into the package;
@@ -29,14 +29,12 @@ export const NATIVE_SOURCE_ARTIFACT = 'EnvHarbor-Community-native-source-8.18.7.
 
 export type ArtifactExpectation = {
   setup: string
-  portable: string
   executable: string
   libvipsSource: string
 }
 
 export const expectedArtifacts = (version: string): ArtifactExpectation => ({
   setup: `EnvHarbor-Community-Setup-${version}.exe`,
-  portable: `EnvHarbor-Community-Portable-${version}.exe`,
   executable: 'EnvHarbor.exe',
   libvipsSource: 'EnvHarbor-Community-libvips-8.18.7-source.tar.gz'
 })
@@ -49,7 +47,7 @@ export const readVersion = (): string => {
   return pkg.version
 }
 
-/** Exactly the two expected executables, nothing else. */
+/** Exactly the expected installer, nothing else. The single-file portable is retired. */
 export const validateArtifactNames = (files: string[], version: string): string[] => {
   const expected = expectedArtifacts(version)
   const problems: string[] = []
@@ -57,12 +55,7 @@ export const validateArtifactNames = (files: string[], version: string): string[
   if (!executables.includes(expected.setup)) {
     problems.push(`missing installer ${expected.setup}`)
   }
-  if (!executables.includes(expected.portable)) {
-    problems.push(`missing portable executable ${expected.portable}`)
-  }
-  const unexpected = executables.filter(
-    (f) => f !== expected.setup && f !== expected.portable
-  )
+  const unexpected = executables.filter((f) => f !== expected.setup)
   if (unexpected.length > 0) {
     problems.push(`unexpected executables: ${unexpected.join(', ')}`)
   }
@@ -364,9 +357,7 @@ export const validateReleaseDirectory = (
   }
 
   const expected = expectedArtifacts(version)
-  const exePaths = [join(absolute, expected.setup), join(absolute, expected.portable)].filter(
-    (p) => existsSync(p)
-  )
+  const exePaths = [join(absolute, expected.setup)].filter((p) => existsSync(p))
   if (options.checkMetadata === false) {
     notes.push('metadata check skipped by the caller')
   } else {
@@ -378,7 +369,7 @@ export const validateReleaseDirectory = (
   if (problems.length === 0) {
     // Every artifact that leaves the release directory is checksummed. The native
     // corresponding-source bundle is a release asset whenever the build produced one.
-    const checksummed = [expected.setup, expected.portable, expected.libvipsSource]
+    const checksummed = [expected.setup, expected.libvipsSource]
     if (existsSync(join(absolute, NATIVE_SOURCE_ARTIFACT))) {
       checksummed.push(NATIVE_SOURCE_ARTIFACT)
     }
