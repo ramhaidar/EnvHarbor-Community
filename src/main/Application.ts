@@ -10,6 +10,7 @@ import TrayManager from './ui/TrayManager'
 import { getLanguage, getLocale, logger } from './utils'
 import { applyLanguagePayload, I18nT } from '@lang/runtime'
 import { ForkManager } from './core/ForkManager'
+import { startupTrace } from './StartupTrace'
 import AppHelper from './core/AppHelper'
 import { WindowsPrivilegeCoordinator } from './core/WindowsPrivilegeCoordinator'
 import { WindowsPrivilegeBridge } from './core/WindowsPrivilegeBridge'
@@ -102,6 +103,7 @@ export default class Application extends EventEmitter {
   )
 
   constructor() {
+    startupTrace('application-constructor-start')
     super()
     this.setupInitialConfig()
     this.configManager = new ConfigManager()
@@ -1127,6 +1129,7 @@ export default class Application extends EventEmitter {
     })
 
     this.ipcHandler.on('application:renderer-initialized', () => {
+      startupTrace('renderer-initialized')
       // 延后呈现选择及目录恢复，避免启动时窗口还不存在导致授权请求失去宿主。
       this.rendererReady = true
       this.windowsPrivilege.present()
@@ -1167,6 +1170,7 @@ export default class Application extends EventEmitter {
     }
 
     const win = this.windowManager.openWindow(page)
+    startupTrace('showPage:window-opened')
     this.mainWindow = win
     AppNodeFnManager.mainWindow = win
 

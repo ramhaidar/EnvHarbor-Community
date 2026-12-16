@@ -31,6 +31,12 @@ import { BinVersionCacheStore } from './BinVersionCacheStore'
 import { EnvSyncBridge } from './EnvSyncBridge'
 import { EnvSyncCoordinator } from './EnvSyncCoordinator'
 import { PRIMARY_FORK_IDLE_TIMEOUT_MS, TRANSIENT_FORK_IDLE_TIMEOUT_MS } from './ForkIdleLifecycle'
+import {
+  selectForkPoolSlot,
+  STARTUP_GATE_HARD_LIMIT_MS,
+  STARTUP_GATE_IDLE_MS,
+  STARTUP_GATE_MAX_AFTER_READY_MS
+} from './StartupForkPolicy'
 import { ForkItem } from './ForkItem'
 import { getDedicatedServiceTransition } from './ForkWorkerPolicy'
 import { StopProcessListBridge } from './StopProcessListBridge'
@@ -299,10 +305,55 @@ export class ForkManager {
   >()
   private readonly rawLifecycleRequests = new Set<Promise<void>>()
   private readonly serviceLifecycleRequests = new Set<Promise<void>>()
+  private startupGate = true
+  private startupWindowShown = false
+  private startupGateTimers: Array<ReturnType<typeof setTimeout>> = []
+  private startupGateIdleTimer?: ReturnType<typeof setTimeout>
 
   constructor(file: string) {
     this.file = file
     EnvSync.setProvider(this.envSyncCoordinator)
+    this.armStartupGateTimer(STARTUP_GATE_HARD_LIMIT_MS)
+  }
+
+  /** Main window painted: release the gate once the queued startup work drains. */
+  openStartupGate() {
+    if (!this.startupGate || this.startupWindowShown) return
+    this.startupWindowShown = true
+    this.armStartupGateTimer(STARTUP_GATE_MAX_AFTER_READY_MS)
+    this.releaseStartupGateIfDrained()
+  }
+
+  releaseStartupGate() {
+    this.startupGate = false
+    this.clearStartupGateIdleTimer()
+    for (const timer of this.startupGateTimers) clearTimeout(timer)
+    this.startupGateTimers = []
+  }
+
+  private clearStartupGateIdleTimer() {
+    if (!this.startupGateIdleTimer) return
+    clearTimeout(this.startupGateIdleTimer)
+    this.startupGateIdleTimer = undefined
+  }
+
+  private armStartupGateTimer(delayMs: number) {
+    const timer = setTimeout(() => this.releaseStartupGate(), delayMs)
+    timer.unref?.()
+    this.startupGateTimers.push(timer)
+  }
+
+  private releaseStartupGateIfDrained() {
+    if (!this.startupGate || !this.startupWindowShown) return
+    this.clearStartupGateIdleTimer()
+    if (this.forks.some((fork) => fork.activeTaskCount > 0)) return
+    // The renderer sends its module requests a little after ready-to-show, so an idle
+    // pool at that instant is not the end of startup work: wait for a quiet period.
+    this.startupGateIdleTimer = setTimeout(() => {
+      this.startupGateIdleTimer = undefined
+      if (!this.forks.some((fork) => fork.activeTaskCount > 0)) this.releaseStartupGate()
+    }, STARTUP_GATE_IDLE_MS)
+    this.startupGateIdleTimer.unref?.()
   }
 
   setLanguageSnapshotProvider(provider: () => LanguageRuntimePayload) {
@@ -488,6 +539,7 @@ export class ForkManager {
           if (invalidatesProcessList) this.invalidateStopProcessList('service-start-settled')
           this.serviceLifecycleRequests.delete(settled)
           this.rawLifecycleRequests.delete(settled)
+          this.releaseStartupGateIfDrained()
         },
         () => {
           // A rejected transport cannot establish whether the external start occurred.
@@ -495,6 +547,7 @@ export class ForkManager {
           if (invalidatesProcessList) this.invalidateStopProcessList('service-start-settled')
           this.serviceLifecycleRequests.delete(settled)
           this.rawLifecycleRequests.delete(settled)
+          this.releaseStartupGateIfDrained()
         }
       )
       this.serviceLifecycleRequests.add(settled)
@@ -536,12 +589,19 @@ export class ForkManager {
      * The first generic item is always the three-minute primary. Every additional generic item
      * is reclaimed ten seconds after becoming idle.
      */
-    let find = this.forks.find((item) => item.activeTaskCount === 0 && item.isPrimary)
-    if (!find) find = this.forks.find((item) => item.activeTaskCount === 0)
-    if (find) {
-      console.log('fork find: ', this.forks.indexOf(find), find.isPrimary)
-    }
-    if (!find) {
+    if (this.startupGate) this.clearStartupGateIdleTimer()
+    const decision = selectForkPoolSlot(
+      this.forks.map((item) => ({
+        isPrimary: item.isPrimary,
+        activeTaskCount: item.activeTaskCount
+      })),
+      { startupGate: this.startupGate }
+    )
+    let find: ForkItem | undefined
+    if (decision.action === 'reuse') {
+      find = this.forks[decision.index]
+      console.log('fork find: ', decision.index, find.isPrimary)
+    } else {
       const forksCount = this.forks.length
       console.log('forksCount: ', forksCount, CupCount)
       if (forksCount < CupCount) {
@@ -654,6 +714,7 @@ export class ForkManager {
   }
 
   async destroy() {
+    this.releaseStartupGate()
     await Promise.allSettled([...this.brewFlights])
     // Independent workers still close when another worker or cache flush fails.
     const cleanup = await Promise.allSettled([
